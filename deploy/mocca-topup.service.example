@@ -19,6 +19,7 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
+ReadWritePaths=/opt/mocca-topup/current/.next
 
 [Install]
 WantedBy=multi-user.target

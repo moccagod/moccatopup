@@ -61,17 +61,18 @@ async function fulfill(job) {
     if (!response.ok) throw new Error(`HTTP ${response.status}, ${detail}`);
     if (!data || data.ref_id !== job.order_number || typeof data.buyer_sku_code !== "string" || data.buyer_sku_code.toUpperCase() !== job.provider_sku.toUpperCase() || data.customer_no !== customerNo) throw new Error(`Respons tidak cocok, ${detail}`);
   } catch (error) {
-    if (liveTestOrder && data?.rc === "41") {
+    if (["41", "42", "45"].includes(String(data?.rc ?? ""))) {
+      const code = String(data.rc);
       const client = await pool.connect();
       try {
         await client.query("BEGIN");
         await client.query(`UPDATE orders SET fulfillment_status='needs_help',updated_at=now() WHERE id=$1 AND payment_status='paid' AND fulfillment_status IN ('queued','processing')`,[job.aggregate_id]);
-        await client.query(`UPDATE provider_transactions SET status='failed',response_code='41',response_message='Signature Production ditolak Digiflazz; transaksi tidak terbentuk',last_checked_at=now(),updated_at=now() WHERE order_id=$1`,[job.aggregate_id]);
+        await client.query(`UPDATE provider_transactions SET status='failed',response_code=$2,response_message='Konfigurasi Production ditolak Digiflazz; transaksi tidak terbentuk',last_checked_at=now(),updated_at=now() WHERE order_id=$1`,[job.aggregate_id,code]);
         await client.query(`UPDATE outbox_events SET processed_at=now() WHERE id=$1`,[job.id]);
-        await client.query(`INSERT INTO order_events(order_id,source,event,details) VALUES($1,'worker','production_auth_rejected',$2)`,[job.aggregate_id,{code:"41"}]);
+        await client.query(`INSERT INTO order_events(order_id,source,event,details) VALUES($1,'worker','production_config_rejected',$2)`,[job.aggregate_id,{code}]);
         await client.query("COMMIT");
       } catch (failure) { await client.query("ROLLBACK"); throw failure; } finally { client.release(); }
-      console.error(JSON.stringify({ event:"digiflazz_auth_rejected", ref:job.order_number, code:"41", retry:false }));
+      console.error(JSON.stringify({ event:"digiflazz_config_rejected", ref:job.order_number, code, retry:false }));
     } else {
       console.error(JSON.stringify({ event:"digiflazz_uncertain", ref:job.order_number, reason:error instanceof Error ? error.message : "unknown" }));
     }
