@@ -1,0 +1,7 @@
+Lanjutkan proyek MoccaTopup di `C:\Users\MoccaGod\Desktop\webDev\moccatopup` (Windows PowerShell). Baca `STAGE_2_STATUS.md` dan `README.md` sebelum bertindak.
+
+Tahap 2 sudah memiliki satu transaksi uji berhasil: `MC-CECA03B7C1D0B596`, Midtrans Sandbox `paid`, Digiflazz Production RC `00`, fulfillment lokal `success`. Masalah RC `41` terdahulu selesai setelah mode akun Digiflazz diubah ke Production. Jangan kirim ulang pesanan lama. Nominal 5 Diamond saat ini nonaktif.
+
+Midtrans tetap Sandbox (`MIDTRANS_IS_PRODUCTION=false`), Digiflazz Production (`DIGIFLAZZ_TESTING=false`). Production Key ada di `DIGIFLAZZ_API_KEY` dalam `.env.local`. Jangan cetak atau minta isi key. Worker umum sengaja menolak berjalan selama Midtrans Sandbox. Mode `--live-test-order=MC-...` hanya mengizinkan satu order 5 Diamond dengan `max_price` Rp2.500.
+
+Pemeriksaan `scripts/check-integrations.mjs` dari terminal pengguna sudah lulus: Midtrans Sandbox HTTP 200, Digiflazz Production cek saldo HTTP 200 dan autentikasi diterima, daftar harga HTTP 200 dengan satu produk. Sisa pekerjaan sebelum transaksi lain: konfigurasi webhook HTTPS dan worker saat lingkungan deploy tersedia, uji kasus gagal/pending/callback duplikat/timeout, serta QA browser ponsel. `scripts/preflight-live-test.mjs` akan berhenti selama nominal 5 Diamond nonaktif; jangan aktifkan tanpa rencana transaksi baru. Jangan menjalankan worker umum atau transaksi Production untuk sekadar diagnosis.

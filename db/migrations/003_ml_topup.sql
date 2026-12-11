@@ -1,0 +1,16 @@
+ALTER TABLE products ADD COLUMN game_id_pattern text NOT NULL DEFAULT '^[0-9]{5,20}$';
+ALTER TABLE products ADD COLUMN zone_id_pattern text NOT NULL DEFAULT '^[0-9]{3,10}$';
+ALTER TABLE products ADD COLUMN zone_required boolean NOT NULL DEFAULT true;
+ALTER TABLE orders ADD CONSTRAINT orders_payment_status_check CHECK (payment_status IN ('pending','paid','failed','expired'));
+ALTER TABLE orders ADD CONSTRAINT orders_fulfillment_status_check CHECK (fulfillment_status IN ('waiting','queued','processing','success','failed','needs_help'));
+ALTER TABLE payments ADD COLUMN checkout_url text;
+ALTER TABLE payments ADD COLUMN updated_at timestamptz NOT NULL DEFAULT now();
+ALTER TABLE provider_transactions ADD COLUMN response_code text;
+ALTER TABLE provider_transactions ADD COLUMN response_message text;
+ALTER TABLE provider_transactions ADD COLUMN serial_number text;
+ALTER TABLE provider_transactions ADD COLUMN updated_at timestamptz NOT NULL DEFAULT now();
+CREATE TABLE order_events (id bigserial PRIMARY KEY, order_id uuid NOT NULL REFERENCES orders(id), source text NOT NULL, event text NOT NULL, details jsonb NOT NULL DEFAULT '{}'::jsonb, created_at timestamptz NOT NULL DEFAULT now());
+CREATE INDEX order_events_order_idx ON order_events(order_id, created_at);
+CREATE TABLE order_lookup_limits (key text PRIMARY KEY, attempts integer NOT NULL, window_start timestamptz NOT NULL);
+CREATE UNIQUE INDEX outbox_unprocessed_aggregate_idx ON outbox_events(event_type, aggregate_id) WHERE processed_at IS NULL;
+INSERT INTO products(slug,name,category,active) VALUES('mobile-legends','Mobile Legends','Game',false) ON CONFLICT(slug) DO NOTHING;

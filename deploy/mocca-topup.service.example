@@ -1,0 +1,24 @@
+[Unit]
+Description=Mocca Topup Next.js
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mocca
+Group=mocca
+WorkingDirectory=/opt/mocca-topup/current
+EnvironmentFile=/etc/mocca-topup.env
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=HOSTNAME=127.0.0.1
+ExecStart=/usr/bin/node /opt/mocca-topup/current/.next/standalone/server.js
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

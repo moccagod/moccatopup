@@ -1,0 +1,12 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { currentAdmin } from "@/lib/admin";
+import { db } from "@/lib/db";
+import { rupiah } from "@/lib/topup";
+export const dynamic="force-dynamic";
+export default async function OrdersAdmin({searchParams}:{searchParams:Promise<{q?:string;status?:string}>}){
+  if(!await currentAdmin()) redirect("/admin/login"); const {q="",status=""}=await searchParams;
+  const term=q.trim().slice(0,60); const allowed=["pending","paid","failed","expired"]; const filter=allowed.includes(status)?status:"";
+  const orders=(await db().query<{order_number:string;created_at:Date;payment_status:string;fulfillment_status:string;total_rp:string;product_name:string;variant_name:string;response_code:string|null;response_message:string|null}>(`SELECT o.order_number,o.created_at,o.payment_status,o.fulfillment_status,o.total_rp,i.product_name,i.variant_name,t.response_code,t.response_message FROM orders o JOIN order_items i ON i.order_id=o.id LEFT JOIN provider_transactions t ON t.order_id=o.id WHERE ($1='' OR o.order_number=$1) AND ($2='' OR o.payment_status=$2) ORDER BY o.created_at DESC LIMIT 100`,[term,filter])).rows;
+  return <main id="main" className="container admin-page"><div className="page-top"><Link href="/admin">← Panel admin</Link></div><p className="eyebrow">Pesanan topup</p><h1>Pesanan</h1><form className="admin-filter"><label>Nomor pesanan<input name="q" defaultValue={term} placeholder="MC-..."/></label><label>Status bayar<select name="status" defaultValue={filter}><option value="">Semua</option>{allowed.map(s=><option key={s} value={s}>{s}</option>)}</select></label><button type="submit" className="button">Cari</button></form><div className="admin-table-wrap"><table className="admin-table"><thead><tr><th>Nomor</th><th>Waktu</th><th>Produk</th><th>Total</th><th>Bayar</th><th>Topup</th><th>Provider</th></tr></thead><tbody>{orders.map(o=><tr key={o.order_number}><td>{o.order_number}</td><td>{new Intl.DateTimeFormat("id-ID",{dateStyle:"short",timeStyle:"short",timeZone:"Asia/Jakarta"}).format(o.created_at)}</td><td>{o.product_name} {o.variant_name}</td><td>{rupiah(Number(o.total_rp))}</td><td>{o.payment_status}</td><td>{o.fulfillment_status}</td><td>{o.response_code ? `${o.response_code}: ${o.response_message}` : "—"}</td></tr>)}</tbody></table></div>{!orders.length&&<p className="muted">Tidak ada pesanan untuk pencarian ini.</p>}</main>;
+}

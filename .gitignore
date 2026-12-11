@@ -1,0 +1,12 @@
+node_modules/
+.git-metadata/
+docs/botakstore/
+.npm-cache/
+.docker-local/
+.private/
+.next/
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo

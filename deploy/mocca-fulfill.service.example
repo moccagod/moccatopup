@@ -1,0 +1,22 @@
+[Unit]
+Description=Mocca Topup Digiflazz worker
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=mocca
+Group=mocca
+WorkingDirectory=/opt/mocca-topup/current
+EnvironmentFile=/etc/mocca-topup.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/node scripts/fulfill.mjs
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
