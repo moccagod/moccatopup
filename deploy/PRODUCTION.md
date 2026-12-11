@@ -15,7 +15,7 @@ Jalankan langkah berikut di Ubuntu VPS. Jangan unggah `.env.local` ke GitHub. Si
 
 1. Jalankan `npm run typecheck`, `npm run lint`, dan `npm run build` sebagai user `mocca` di `/opt/mocca-topup/current`.
 2. Salin dua contoh service di folder ini ke `/etc/systemd/system/` tanpa akhiran `.example`. Periksa path Node dengan `command -v node`, lalu sesuaikan `ExecStart` bila bukan `/usr/bin/node`.
-3. Jalankan `systemctl daemon-reload`, `systemctl enable --now mocca-topup`, lalu `curl -fsS http://127.0.0.1:3000/api/health`.
+3. Jalankan `systemctl daemon-reload`, `systemctl enable --now mocca-topup`, lalu `curl -fsS http://127.0.0.1:3003/api/health`.
 4. Salin `deploy/nginx.conf.example` ke `/etc/nginx/sites-available/mocca-topup`, aktifkan symlink di `sites-enabled`, uji dengan `nginx -t`, lalu reload Nginx. Setelah DNS mengarah ke VPS, jalankan `certbot --nginx -d moccatopup.com -d www.moccatopup.com`. Periksa `https://moccatopup.com/api/health` dari luar VPS.
 
 ## Pembayaran dan topup

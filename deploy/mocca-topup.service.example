@@ -10,7 +10,7 @@ Group=mocca
 WorkingDirectory=/opt/mocca-topup/current
 EnvironmentFile=/etc/mocca-topup.env
 Environment=NODE_ENV=production
-Environment=PORT=3000
+Environment=PORT=3003
 Environment=HOSTNAME=127.0.0.1
 ExecStart=/usr/bin/node /opt/mocca-topup/current/.next/standalone/server.js
 Restart=on-failure
