@@ -1,28 +1,30 @@
-# Tahap 2 — implementasi lokal dan uji transaksi
+# Tahap 2 — status produksi
 
-## Selesai
+## Implementasi
 
-- Katalog Mobile Legends dan nominal yang dikelola owner admin. Produk dan nominal dimulai nonaktif; harga jual memakai harga manual atau harga dasar ditambah margin.
-- Form User ID, Zone ID, pemilihan nominal, total sebelum konfirmasi, dan snapshot produk/SKU/harga pada order.
-- Pembuatan tautan Midtrans Snap sandbox dari server. Notifikasi memeriksa signature, lalu membaca status resmi Midtrans sebelum mengubah order. Callback berulang tidak menambah pekerjaan fulfillment.
-- Worker outbox Digiflazz memakai `ref_id` tetap. Respons dan webhook tersignature memperbarui status. Status pending dicek ulang setelah dua menit; hasil tidak jelas tidak dianggap gagal final.
-- Status order publik memerlukan nomor pesanan dan kode akses acak. Percobaan kode salah dibatasi. Panel admin menampilkan katalog, harga, dan daftar pesanan.
-- Masalah autentikasi Production RC `41` selesai setelah mode akun pada dashboard Digiflazz diubah ke Production. Pesanan uji baru `MC-CECA03B7C1D0B596` dibayar melalui Midtrans Sandbox dan tercatat `success` di database dengan RC Digiflazz `00`; tidak ada outbox tertunda untuk pesanan ini. Nominal 5 Diamond dinonaktifkan lagi setelah uji.
-- Webhook Digiflazz menolak body kosong tanpa signature dan status yang tidak dikenal.
+- Storefront Mobile Legends, validasi User ID dan Zone ID, katalog owner, snapshot SKU dan harga pada order.
+- Midtrans Snap Production membuat checkout. Webhook memeriksa signature dan membaca status resmi sebelum mengubah order; pembayaran sah membuat satu outbox fulfillment.
+- Worker Digiflazz Production memakai `ref_id` tetap. Respons dan webhook bertanda tangan memperbarui status; hasil pending atau timeout tidak otomatis dianggap gagal final.
+- Status order publik memerlukan nomor order dan kode akses acak. Panel admin menampilkan katalog dan pesanan.
 
-## Verifikasi lokal terakhir — 11 Desember 2026
+## Pemeriksaan VPS — 12 Desember 2026 (WIB)
 
-- `npm run typecheck`, `npm run lint`, `npm run build`, dan smoke HTTP untuk beranda, health database, login/logout admin, serta proteksi panel lulus.
-- POST kosong ke webhook Digiflazz mendapat HTTP `401`.
-- Dari terminal pengguna, `node --env-file=.env.local scripts/check-integrations.mjs` berhasil: Midtrans Sandbox HTTP `200`, Digiflazz Production cek saldo HTTP `200` dengan autentikasi diterima, dan daftar harga HTTP `200` dengan satu produk diterima. Pemeriksaan ini tidak membuat transaksi.
-- `scripts/preflight-live-test.mjs` berhenti sebelum memanggil provider karena 5 Diamond nonaktif. Aktifkan nominal itu hanya bila memang akan membuat transaksi uji baru.
-- Akses API provider dari lingkungan agen tertahan `EACCES` jaringan. Hasil transaksi sukses di atas diperiksa dari database lokal; panggilan provider baru oleh agen tidak dijalankan.
+- Commit `634b3bb` aktif di VPS. Storefront dan `/api/health` merespons HTTP 200; PostgreSQL, Nginx, dan `mocca-topup` aktif. `mocca-fulfill` masih inactive dan belum terpasang sebagai service.
+- `/etc/mocca-topup.env` memiliki `MIDTRANS_IS_PRODUCTION=true`, `DIGIFLAZZ_TESTING=false`, dan `APP_URL=https://moccatopup.com`. Semua nama variabel kredensial wajib terisi; nilainya tidak dicatat di sini.
+- Dari VPS, Midtrans Production status API merespons HTTP 200, Digiflazz Production cek saldo menerima autentikasi, dan price list merespons HTTP 200.
+- IP keluar VPS `72.62.124.232`. Kecocokannya dengan whitelist **Production IP** di dashboard Digiflazz belum dapat dilihat langsung.
+- Database VPS berisi satu produk Mobile Legends nonaktif, tanpa varian, tanpa order dan tanpa outbox tertunda; satu admin aktif. `MT-MLBB-5` tersedia di Digiflazz Production dengan modal Rp1.565 dan status buyer/seller aktif. Saldo saat pemeriksaan Rp14.853. Aturan awal impor modal + 5% akan menghasilkan harga jual Rp1.644 (margin Rp79); nominal dan harga itu belum dibuat di database. Saldo dan modal harus dicek ulang sebelum membuka nominal.
+- Dump PostgreSQL berada di `.private/mocca-topup-20261212.dump` pada komputer lokal, di luar VPS. SHA-256: `d70c52c06fc0b4ab57b6fb0c1567880d52bd682e05d9c75cb6731dc4b12096c5`. Restore ke database sementara lulus; hasilnya satu produk, nol order, satu admin. Dump ini adalah salinan titik waktu, bukan jadwal backup berkala.
+- Browser dashboard provider tidak tersedia pada sesi ini. Pemilik mengonfirmasi bahwa Payment Notification URL Midtrans Production benar dan uji notifikasi mendapat HTTP 200; webhook Digiflazz Production, kecocokan secret, dan Production IP `72.62.124.232` juga benar. Pengaturan dashboard tersebut diverifikasi melalui konfirmasi pemilik, bukan pembacaan langsung oleh agen. Ping bertanda tangan Digiflazz sebelumnya berhasil melalui HTTPS.
 
-## Tindakan manual sebelum transaksi lain atau rilis
+## Gerbang sebelum membuka nominal
 
-1. Saat IP keluar server berubah atau sebelum transaksi baru, cek mode akun Digiflazz **Production** dan whitelist **Production IP** terkini. Pemeriksaan koneksi dengan `scripts/check-integrations.mjs` sudah lulus dari terminal pengguna.
-2. Pastikan SKU, harga dasar, serta format User ID dan Zone ID cocok dengan produk Digiflazz. Sebelum pesanan uji baru, aktifkan 5 Diamond di admin, jalankan `node --env-file=.env.local scripts/preflight-live-test.mjs` sampai `ready:true`, dan gunakan worker terbatas `--live-test-order=MC-...`. Nonaktifkan lagi nominal setelah uji.
-3. Siapkan endpoint HTTPS publik, konfigurasi URL webhook Midtrans dan Digiflazz dengan secret, lalu verifikasi pengiriman callback melalui dashboard masing-masing. Worker umum tetap tidak boleh berjalan selama Midtrans Sandbox.
-4. Uji secara terkontrol kasus pembayaran gagal, callback duplikat, pending lalu final, timeout, dan tampilan ponsel di browser. Jangan gunakan pesanan lama untuk mengulang topup. Pengujian penuh ini memerlukan akses dashboard provider dan perangkat/browser di luar lingkungan ini.
+1. Verifikasi dashboard Midtrans Production: Payment Notification URL `https://moccatopup.com/api/webhooks/midtrans` dan uji notifikasi mendapat HTTP 200.
+2. Verifikasi dashboard Digiflazz Production: webhook `https://moccatopup.com/api/webhooks/digiflazz`, secret cocok dengan server tanpa menyalin nilainya ke catatan, dan Production IP mencantumkan `72.62.124.232`.
+3. Cek ulang saldo dan modal Digiflazz, lalu pastikan User ID dan Zone ID dari akun tujuan yang akan dipakai. Pemilik menyetujui harga jual uji Rp1.644. Untuk Mobile Legends, Digiflazz menjelaskan `customer_no` sebagai gabungan User ID dan Zone ID; worker menggabungkannya tanpa pemisah. Pola formulir saat ini hanya menerima User ID 5–20 digit dan Zone ID 3–10 digit. Periksa ID tujuan nyata sebelum checkout. Lihat [daftar harga Digiflazz](https://digiflazz.com/daftar-harga/VDzZDM/prepaid).
+4. Setelah gerbang di atas, buka hanya nominal uji kecil, buat satu order **baru** dari storefront, dan minta pemilik membayar di Midtrans Production. Awasi callback, outbox, worker `--production-order=MC-...` yang terbatas pada order baru, dan status Digiflazz sampai final. Jangan kirim ulang order lama.
+5. Setelah transaksi sukses, aktifkan `mocca-fulfill` dan buka nominal berikutnya secara bertahap. Uji gagal, pending, callback duplikat, dan timeout dengan simulasi atau notifikasi sah tanpa membuat topup tambahan.
 
-Referensi: [Midtrans Snap](https://docs.midtrans.com/docs/snap-snap-integration-guide), [notifikasi Midtrans](https://docs.midtrans.com/docs/https-notification-webhooks), [Digiflazz topup](https://developer.digiflazz.com/api/buyer/topup/), [cek status](https://developer.digiflazz.com/api/buyer/cek-status/), dan [webhook](https://developer.digiflazz.com/api/buyer/webhook/).
+## Riwayat uji sebelum VPS Production
+
+Order `MC-CECA03B7C1D0B596` pernah dibayar di Midtrans Sandbox dan berhasil di Digiflazz Production RC `00` pada lingkungan lokal. Ini bukan order pada database VPS; jangan gunakan ulang. Masalah autentikasi Digiflazz RC `41` saat itu selesai setelah mode akun Digiflazz diubah ke Production. Skrip `preflight-live-test.mjs` dan opsi `--live-test-order` adalah alat historis khusus kondisi Sandbox tersebut, bukan prosedur produksi saat ini.

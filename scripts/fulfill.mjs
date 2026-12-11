@@ -5,17 +5,22 @@ if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL wajib diatur");
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 2 });
 const interval = Number(process.env.FULFILL_POLL_MS || 10000);
 const username = process.env.DIGIFLAZZ_USERNAME;
-if (process.argv.slice(2).some(arg => !arg.startsWith("--live-test-order="))) throw new Error("Argumen worker tidak dikenal");
+if (process.argv.slice(2).some(arg => !arg.startsWith("--live-test-order=") && !arg.startsWith("--production-order="))) throw new Error("Argumen worker tidak dikenal");
 const liveTestArgs = process.argv.filter(arg => arg.startsWith("--live-test-order="));
-if (liveTestArgs.length > 1) throw new Error("Hanya satu nomor pesanan uji yang boleh dipilih");
+const productionArgs = process.argv.filter(arg => arg.startsWith("--production-order="));
+if (liveTestArgs.length + productionArgs.length > 1) throw new Error("Hanya satu nomor pesanan uji yang boleh dipilih");
 const liveTestOrder = liveTestArgs[0]?.slice("--live-test-order=".length) || null;
-if (liveTestOrder && !/^MC-[A-F0-9]{16}$/.test(liveTestOrder)) throw new Error("Nomor pesanan uji tidak valid");
+const productionOrder = productionArgs[0]?.slice("--production-order=".length) || null;
+const selectedOrder = liveTestOrder || productionOrder;
+if (selectedOrder && !/^MC-[A-F0-9]{16}$/.test(selectedOrder)) throw new Error("Nomor pesanan uji tidak valid");
 if (process.env.DIGIFLAZZ_TESTING !== "false") throw new Error("Worker ini hanya memakai Digiflazz Production");
 if (liveTestOrder && process.env.MIDTRANS_IS_PRODUCTION !== "false") throw new Error("Uji satu pesanan hanya untuk Midtrans Sandbox");
+if (productionOrder && process.env.MIDTRANS_IS_PRODUCTION !== "true") throw new Error("Uji satu pesanan Production membutuhkan Midtrans Production");
 if (!liveTestOrder && process.env.MIDTRANS_IS_PRODUCTION !== "true") throw new Error("Worker umum membutuhkan Midtrans Production; gunakan --live-test-order untuk satu pesanan Sandbox");
 const key = process.env.DIGIFLAZZ_API_KEY;
 if (!username || !key) throw new Error("DIGIFLAZZ_USERNAME dan DIGIFLAZZ_API_KEY wajib diatur");
 if (liveTestOrder) console.log(JSON.stringify({ event:"digiflazz_live_test_ready", order:liveTestOrder, sku:"MT-MLBB-5", max_price:2500 }));
+if (productionOrder) console.log(JSON.stringify({ event:"digiflazz_production_order_ready", order:productionOrder, sku:"MT-MLBB-5", max_price:2500 }));
 let stopping = false;
 process.on("SIGTERM", () => { stopping = true; });
 process.on("SIGINT", () => { stopping = true; });
@@ -28,7 +33,7 @@ async function claim() {
       FROM outbox_events e JOIN orders o ON o.id=e.aggregate_id JOIN order_items i ON i.order_id=o.id LEFT JOIN provider_transactions t ON t.order_id=o.id
       WHERE e.event_type='digiflazz_topup' AND e.processed_at IS NULL AND e.available_at<=now() AND o.payment_status='paid'
         AND ($1::text IS NULL OR (o.order_number=$1 AND i.provider_sku='MT-MLBB-5' AND i.base_price_rp<=2500))
-      ORDER BY e.available_at,e.id FOR UPDATE OF e SKIP LOCKED LIMIT 1`,[liveTestOrder]);
+      ORDER BY e.available_at,e.id FOR UPDATE OF e SKIP LOCKED LIMIT 1`,[selectedOrder]);
     const job = result.rows[0];
     if (!job) { await client.query("COMMIT"); return null; }
     if (job.provider_status === "success" || job.provider_status === "failed") {
@@ -51,7 +56,7 @@ async function claim() {
 
 async function fulfill(job) {
   const customerNo = `${job.game_user_id}${job.game_zone_id ? job.game_zone_id : ""}`;
-  const body = { username, buyer_sku_code: job.provider_sku, customer_no: customerNo, ref_id: job.order_number, sign: createHash("md5").update(username+key+job.order_number).digest("hex"), testing:false, max_price: liveTestOrder ? 2500 : Number(job.base_price_rp) };
+  const body = { username, buyer_sku_code: job.provider_sku, customer_no: customerNo, ref_id: job.order_number, sign: createHash("md5").update(username+key+job.order_number).digest("hex"), testing:false, max_price: selectedOrder ? 2500 : Number(job.base_price_rp) };
   let data;
   try {
     const response = await fetch("https://api.digiflazz.com/v1/transaction", { method:"POST", headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(15000) });

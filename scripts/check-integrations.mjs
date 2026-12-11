@@ -29,7 +29,7 @@ try {
   const balanceBody = await balanceResponse.json().catch(() => ({}));
   const balanceOk = balanceResponse.ok && typeof balanceBody.data?.deposit === "number" && !balanceBody.data?.rc;
   const balanceCode = String(balanceBody.data?.rc ?? balanceBody.rc ?? "unknown").slice(0, 12);
-  console.log(`Digiflazz Production cek saldo: HTTP ${balanceResponse.status}, ${balanceOk ? "autentikasi diterima" : `gagal, kode ${balanceCode}, field deposit ${typeof balanceBody.data?.deposit === "number" ? "ada" : "tidak ada"}`}`);
+  console.log(`Digiflazz Production cek saldo: HTTP ${balanceResponse.status}, ${balanceOk ? `autentikasi diterima, saldo Rp${balanceBody.data.deposit}` : `gagal, kode ${balanceCode}, field deposit ${typeof balanceBody.data?.deposit === "number" ? "ada" : "tidak ada"}`}`);
   if (!balanceOk) failed = true;
 
   const sign = createHash("md5").update(username + process.env.DIGIFLAZZ_API_KEY + "pricelist").digest("hex");
@@ -41,8 +41,9 @@ try {
   const body = await response.json().catch(() => ({}));
   const count = Array.isArray(body.data) ? body.data.length : null;
   const code = count === null ? String(body.data?.rc ?? body.rc ?? "unknown").slice(0, 12) : null;
-  console.log(`Digiflazz Production daftar harga: HTTP ${response.status}, ${response.ok && count !== null ? `${count} produk diterima` : `gagal, kode ${code ?? "unknown"}`}`);
-  if (!response.ok || count === null) failed = true;
+  const sku = Array.isArray(body.data) ? body.data.find(item => item.buyer_sku_code === "MT-MLBB-5") : null;
+  console.log(`Digiflazz Production daftar harga: HTTP ${response.status}, ${response.ok && count !== null ? `${count} produk diterima; MT-MLBB-5 ${sku ? `modal Rp${sku.price}, buyer ${sku.buyer_product_status}, seller ${sku.seller_product_status}` : "tidak ditemukan"}` : `gagal, kode ${code ?? "unknown"}`}`);
+  if (!response.ok || count === null || !sku || !sku.buyer_product_status || !sku.seller_product_status || !Number.isSafeInteger(Number(sku.price)) || Number(sku.price) <= 0) failed = true;
 } catch (error) {
   failed = true;
   console.log(`Digiflazz: koneksi gagal (${error instanceof Error ? error.name : "unknown"}, ${error instanceof Error && "cause" in error && error.cause && typeof error.cause === "object" && "code" in error.cause ? error.cause.code : "unknown"})`);

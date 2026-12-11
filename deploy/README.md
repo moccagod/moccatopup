@@ -14,7 +14,7 @@ Konfigurasi reverse proxy, firewall, backup, dan monitoring final disiapkan pada
 
 ## Topup Mobile Legends (Tahap 2)
 
-- Tambahkan `MIDTRANS_SERVER_KEY`, `MIDTRANS_SIGNATURE_KEY`, `DIGIFLAZZ_USERNAME`, `DIGIFLAZZ_API_KEY`, dan `DIGIFLAZZ_WEBHOOK_SECRET` pada environment server. Gunakan Digiflazz Production Key dan `DIGIFLAZZ_TESTING=false`. Worker umum membutuhkan `MIDTRANS_IS_PRODUCTION=true`; saat Midtrans masih Sandbox, hanya mode satu pesanan `--live-test-order` yang boleh mengirim topup nyata.
+- Tambahkan `MIDTRANS_SERVER_KEY`, `MIDTRANS_SIGNATURE_KEY`, `DIGIFLAZZ_USERNAME`, `DIGIFLAZZ_API_KEY`, dan `DIGIFLAZZ_WEBHOOK_SECRET` pada environment server. Gunakan key Production kedua provider, `MIDTRANS_IS_PRODUCTION=true`, dan `DIGIFLAZZ_TESTING=false`.
 - Jalankan migrasi `003_ml_topup.sql` sebelum menjalankan versi aplikasi ini. Di panel admin, masukkan SKU dan harga dasar sesuai akun Digiflazz, aktifkan nominal, lalu buka produk.
 - Atur URL notifikasi Midtrans ke `https://DOMAIN/api/webhooks/midtrans`. Atur webhook Digiflazz dengan secret ke `https://DOMAIN/api/webhooks/digiflazz`. Tautan selesai pembayaran Midtrans diarahkan ke `/order`, tempat pembeli memasukkan nomor dan kode akses.
-- Jalankan worker terpisah memakai contoh `mocca-fulfill.service.example`. Worker mengirim order berbayar dengan `ref_id` tetap, lalu mengecek status pending paling cepat setiap dua menit. Jangan jalankan transaksi live sebelum uji sandbox dan verifikasi SKU selesai.
+- Jalankan worker terpisah memakai contoh `mocca-fulfill.service.example` setelah satu transaksi produksi baru diawasi sampai final. Worker mengirim order berbayar dengan `ref_id` tetap, lalu mengecek status pending paling cepat setiap dua menit.

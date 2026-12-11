@@ -1,10 +1,10 @@
 # Mocca Topup
 
-Storefront Mobile Legends, panel katalog, checkout Midtrans, dan fulfillment Digiflazz. Saat ini Midtrans memakai Sandbox, sedangkan Digiflazz dikonfigurasi untuk Production. Transaksi Digiflazz Production memotong saldo nyata.
+Storefront Mobile Legends, panel katalog, checkout Midtrans, dan fulfillment Digiflazz. VPS `moccatopup.com` memakai Midtrans Production dan Digiflazz Production. Pembayaran dan topup dalam lingkungan ini memakai dana nyata.
 
 ## Menjalankan lokal
 
-1. Gunakan Node.js 20.9+ dan PostgreSQL 15+.
+1. Gunakan Node.js 20.9+ dan PostgreSQL 15+. Template environment memakai mode Production; jangan jalankan checkout lokal dengan kredensial historis Sandbox.
 2. `npm install`
 3. Salin `.env.example` ke `.env.local`, lalu isi `DATABASE_URL` dengan database lokal. Jika memakai Docker Desktop, jalankan `docker compose --env-file .env.local -f compose.dev.yaml up -d` untuk PostgreSQL lokal di port host `5433`. Untuk skrip Node, muat variabel dari file itu dengan `node --env-file=.env.local scripts/migrate.mjs` dan `node --env-file=.env.local scripts/create-admin.mjs`. Isi `ADMIN_EMAIL` serta `ADMIN_PASSWORD` minimal 16 karakter sebelum membuat admin.
 4. `npm run dev`, buka `http://localhost:3000`.
@@ -19,15 +19,15 @@ Mode di dashboard Digiflazz juga harus **Production**. Jika akun masih berbanner
 
 Untuk mengimpor SKU `MT-MLBB` yang aktif di Digiflazz, jalankan `node --env-file=.env.local scripts/import-ml-products.mjs`. Impor hanya menambah nominal yang belum ada. Semua nominal baru tetap nonaktif dengan harga jual awal modal + 5%, dibulatkan ke atas ke rupiah utuh. Pemilihan seller dan kode SKU tetap dilakukan di Digiflazz.
 
-Digiflazz Development tidak digunakan lagi. Worker umum hanya boleh berjalan saat Midtrans juga Production. Selama Midtrans masih Sandbox, worker hanya dapat dijalankan dengan `--live-test-order=MC-...` untuk satu pesanan 5 Diamond yang dipilih secara eksplisit.
+Digiflazz Development tidak digunakan. Pada VPS, `MIDTRANS_IS_PRODUCTION=true` dan `DIGIFLAZZ_TESTING=false`. Service fulfillment tetap nonaktif sampai URL dan secret webhook pada kedua dashboard, whitelist Production IP Digiflazz, saldo, SKU, harga, serta satu transaksi produksi baru berhasil diverifikasi.
 
-Sebelum uji live berikutnya, jalankan `node --env-file=.env.local scripts/preflight-live-test.mjs`. Jangan lanjut jika cek saldo Production menolak kode 41. Setelah `ready:true`, buat dan bayar pesanan 5 Diamond lewat Midtrans Sandbox, lalu jalankan `node --env-file=.env.local scripts/fulfill.mjs --live-test-order=MC-XXXXXXXXXXXXXXXX` dengan nomor pesanan baru. Mode ini hanya menerima SKU `MT-MLBB-5` pada pesanan tersebut, menetapkan `testing=false`, dan membatasi modal maksimal Rp2.500. Hentikan worker lain sebelum checkout dan nonaktifkan nominal 5 Diamond setelah tes jika toko belum siap menerima pesanan lain.
+Skrip `preflight-live-test.mjs` dan opsi worker `--live-test-order` adalah artefak uji historis untuk order Sandbox lama; jangan jalankan keduanya pada konfigurasi Production. Untuk uji berikutnya, gunakan satu order baru dari storefront Production setelah gerbang pada [panduan rilis](deploy/PRODUCTION.md) terpenuhi. Jangan kirim ulang order `MC-CECA03B7C1D0B596`.
 
 ## Deploy awal
 
 Build menghasilkan output `standalone` beserta aset statis dan `public` di direktori artefak. Lihat `deploy/README.md` dan contoh service systemd. Jalankan migrasi sebelum mengganti proses aplikasi. Berikan `DATABASE_URL` melalui environment service, aktifkan TLS di reverse proxy, dan batasi PostgreSQL ke loopback atau jaringan privat. Buat admin dengan skrip sekali, lalu hapus `ADMIN_PASSWORD` dari environment runtime aplikasi. Jangan commit `.env.local`.
 
-Panduan rilis untuk VPS dan domain `moccatopup.com` ada di `deploy/PRODUCTION.md`. Katalog awal tetap nonaktif sampai Midtrans Production, Digiflazz Production, webhook, dan pesanan uji berhasil diverifikasi.
+Panduan rilis untuk VPS dan domain `moccatopup.com` ada di `deploy/PRODUCTION.md`. Katalog produksi tetap nonaktif sampai pengaturan dashboard dan pesanan uji produksi berhasil diverifikasi.
 
 ## Arah desain
 

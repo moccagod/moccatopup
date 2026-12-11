@@ -9,8 +9,8 @@
 ## Tahap 2: Katalog dan topup ML
 
 - Bangun katalog, SKU/nominal ML, input ID game, aturan harga margin/manual, dan snapshot harga order.
-- Integrasikan Midtrans sandbox untuk membuat pembayaran dan memproses notifikasi idempoten.
-- Integrasikan Digiflazz sandbox untuk fulfillment, penyimpanan status, retry aman, dan tampilan status order publik.
+- Integrasikan Midtrans Production untuk membuat pembayaran dan memproses notifikasi idempoten.
+- Integrasikan Digiflazz Production untuk fulfillment, penyimpanan status, retry aman, dan tampilan status order publik.
 - Tambahkan pencarian order dengan kontrol akses yang tidak mengandalkan nomor order saja.
 
 ## Tahap 3: Akun dan MocCash
@@ -27,7 +27,7 @@
 
 ## Tahap 5: Kesiapan rilis
 
-- Uji sandbox Midtrans/Digiflazz dan semua callback duplikat, timeout, status tidak final, pembayaran gagal, dan koreksi saldo.
+- Uji aman callback duplikat, timeout, status tidak final, pembayaran gagal, dan koreksi saldo tanpa membuat topup tambahan.
 - Siapkan VPS, domain saat tersedia, TLS, firewall, environment production, backup offsite, monitoring, dan prosedur restore.
 - Jalankan transaksi uji dari storefront sampai status akhir, tinjau akses admin dan data yang masuk log, lalu rilis bertahap.
 - Setelah operasi ML stabil, tinjau kebutuhan menambah game lain dan otomatisasi penanganan.
