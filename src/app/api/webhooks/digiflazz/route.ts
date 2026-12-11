@@ -7,8 +7,11 @@ export async function POST(request:NextRequest){
   if(!secret || !/^sha1=[a-f0-9]{40}$/i.test(header)) return NextResponse.json({error:"Unauthorized"},{status:401});
   const raw=await request.text(); const expected=createHmac("sha1",secret).update(raw).digest();
   if(!timingSafeEqual(expected,Buffer.from(header.slice(5),"hex"))) return NextResponse.json({error:"Unauthorized"},{status:401});
-  let data:{ref_id?:string;status?:string;buyer_sku_code?:string;customer_no?:string;rc?:string;message?:string;sn?:string};
-  try{data=(JSON.parse(raw) as {data:typeof data}).data;}catch{return NextResponse.json({error:"Invalid JSON"},{status:400});}
+  type Notice={ref_id?:string;status?:string;buyer_sku_code?:string;customer_no?:string;rc?:string;message?:string;sn?:string};
+  let payload:{data?:Notice;hook_id?:unknown;hook?:unknown};
+  try{payload=JSON.parse(raw) as typeof payload;}catch{return NextResponse.json({error:"Invalid JSON"},{status:400});}
+  if(payload && typeof payload.hook_id==="string" && payload.hook && typeof payload.hook==="object") return NextResponse.json({ok:true});
+  const data=payload?.data;
   if(!data || !/^MC-[A-F0-9]{16}$/.test(data.ref_id||"")) return NextResponse.json({ok:true});
   if(!["Sukses","Gagal","Pending"].includes(data.status||"") || typeof data.rc!=="string" || !data.rc) return NextResponse.json({error:"Invalid status"},{status:400});
   const status=data.status==="Sukses"?"success":data.status==="Gagal"?"failed":"pending";
