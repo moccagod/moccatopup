@@ -7,8 +7,8 @@ export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   let notice: MidtransNotice;
   try { notice = await request.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
-  if (!notice || typeof notice !== "object" || typeof notice.order_id !== "string" || !notice.order_id || notice.order_id.length > 50) return NextResponse.json({ error: "Invalid order" }, { status: 400 });
-  if (!/^MC-[A-F0-9]{16}$/.test(notice.order_id)) return NextResponse.json({ ok: true, ignored: true });
+  if (!notice || typeof notice !== "object" || Array.isArray(notice)) return NextResponse.json({ error: "Invalid notification" }, { status: 400 });
+  if (typeof notice.order_id !== "string" || !/^MC-[A-F0-9]{16}$/.test(notice.order_id)) return NextResponse.json({ ok: true, ignored: true });
   if (!validSignature(notice)) return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   let verified: MidtransNotice;
   try { verified = await getMidtransStatus(notice.order_id!); }
