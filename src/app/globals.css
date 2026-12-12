@@ -80,18 +80,53 @@ select{cursor:pointer}
 .auth-card input{width:100%;height:48px;border:2px solid var(--blue-dark);border-radius:5px;padding:.7rem;background:#fff;color:var(--ink)}
 .auth-card .button{width:100%;margin-top:1.2rem}
 .form-error{padding:.8rem;background:#fff0ef;border-left:4px solid #a12b25;color:#71211d}
-.admin-shell{min-height:calc(100vh - var(--header-height));display:grid;grid-template-columns:240px 1fr}
-.admin-side{position:sticky;top:var(--header-height);align-self:start;height:calc(100vh - var(--header-height));display:flex;flex-direction:column;gap:2.5rem;padding:1.5rem;border-right:2px solid var(--blue-dark);background:var(--white)}
-.admin-side-title{margin:0;color:var(--blue-dark);font-family:"Trebuchet MS","Arial Rounded MT Bold",Arial,sans-serif;font-weight:900}
-.admin-side nav{display:grid}
-.admin-side nav a{padding:.8rem;border-radius:5px;text-decoration:none}
-.admin-side nav .active{background:var(--cream);color:var(--blue-dark);font-weight:700}
-.admin-side form{margin-top:auto}
-.text-button{border:0;background:none;color:var(--ink);padding:.7rem 0;text-decoration:underline}
-.admin-main{padding:3rem clamp(1.25rem,5vw,5rem)}
-.admin-main h1{font-size:2.5rem;margin:.4rem 0}
-.notice{margin-top:3rem;padding:1.5rem;border:2px solid var(--blue-dark);border-left:6px solid var(--blue);background:var(--white);max-width:620px;border-radius:0 8px 8px 0}
-.notice p{margin:.4rem 0 0;color:var(--muted)}
+/* Admin layout (Mocca Topup) */
+.admin-shell{position:relative;min-height:calc(100vh - var(--header-height));background:var(--paper)}
+.admin-shell{display:grid;grid-template-columns:280px minmax(0,1fr);align-items:stretch}
+.admin-scrim{position:fixed;inset:0;border:0;background:rgba(17,31,54,.45);z-index:90}
+.admin-side{position:sticky;top:0;align-self:start;height:100vh;display:flex;flex-direction:column;gap:1rem;padding:1.1rem 1rem;border-right:3px solid var(--blue-dark);background:#f7f8ee;box-shadow:4px 0 0 rgba(19,62,135,.08);z-index:100}
+.admin-brand{display:flex;align-items:center;gap:.75rem;padding:.35rem .45rem .9rem;border-bottom:2px solid rgba(19,62,135,.18);text-decoration:none;color:var(--blue-dark)}
+.admin-brand img{flex:none;object-fit:contain;background:#fff;border:2px solid var(--blue-dark);border-radius:10px;padding:4px}
+.admin-brand span{display:grid;gap:.1rem;min-width:0}
+.admin-brand strong{font-family:"Trebuchet MS","Arial Rounded MT Bold",Arial,sans-serif;font-size:1.08rem;line-height:1.15}
+.admin-brand small{color:var(--muted);font-size:.78rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.admin-nav{display:grid;gap:.85rem;overflow:auto;padding-right:.2rem}
+.admin-nav-label{margin:.15rem .55rem .35rem;color:var(--muted);font-size:.7rem;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.admin-nav a{display:flex;align-items:center;gap:.7rem;min-height:44px;padding:.7rem .85rem;border:2px solid transparent;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:700;transition:background-color .15s ease,border-color .15s ease,transform .15s ease}
+.admin-nav a:hover{background:#e8efcf;border-color:rgba(19,62,135,.28)}
+.admin-nav a[aria-current="page"]{background:#dbe7ff;border-color:var(--blue-dark);color:var(--blue-dark);box-shadow:var(--pop-sm)}
+.admin-nav a svg{flex:none;color:var(--blue)}
+.admin-side-footer{margin-top:auto;display:grid;gap:.75rem;padding-top:1rem;border-top:2px solid rgba(19,62,135,.18)}
+.admin-identity{display:grid;gap:.15rem;padding:.7rem .8rem;border:2px solid rgba(19,62,135,.2);border-radius:12px;background:var(--white)}
+.admin-identity span{font-weight:700;font-size:.88rem;overflow-wrap:anywhere}
+.admin-identity small{color:var(--muted);font-size:.76rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.admin-store-link,.admin-logout{display:flex;align-items:center;gap:.65rem;width:100%;min-height:44px;padding:.7rem .85rem;border-radius:12px;text-decoration:none;font-weight:700}
+.admin-store-link{border:2px solid var(--blue-dark);background:var(--white);color:var(--blue-dark)}
+.admin-store-link:hover{background:#eef4ff}
+.admin-side-footer form{margin:0}
+.admin-logout{border:2px solid transparent;background:transparent;color:var(--ink);text-align:left}
+.admin-logout:hover{background:#fff1e5;border-color:rgba(161,43,37,.25);color:var(--cherry)}
+.admin-content{min-width:0;padding:0 1.4rem 2.5rem}
+.admin-mobile-head{display:none}
+.admin-menu-button{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;padding:.65rem .9rem;border:2px solid var(--blue-dark);border-radius:12px;background:var(--white);color:var(--blue-dark);font-weight:800}
+.admin-breadcrumbs{display:flex;flex-wrap:wrap;gap:.35rem;padding:1.1rem 0 0;color:var(--muted);font-size:.88rem}
+.admin-breadcrumbs a{color:var(--blue-dark);font-weight:700;text-decoration:none}
+.admin-breadcrumbs a:hover{text-decoration:underline}
+.admin-breadcrumbs .sep{color:var(--line)}
+.admin-page{padding-top:1.1rem}
+.admin-page h1{font-size:clamp(2rem,4vw,2.85rem);line-height:1.1;margin:.35rem 0 .75rem}
+.admin-page .eyebrow{margin:0}
+.admin-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin:1.5rem 0}
+.admin-kpi{display:grid;gap:.25rem;padding:1.2rem;border:2px solid var(--blue-dark);border-radius:16px;background:var(--white);box-shadow:var(--comic-shadow);text-decoration:none;color:inherit}
+.admin-kpi:hover{transform:translateY(-2px)}
+.admin-kpi strong{font-family:"Trebuchet MS","Arial Rounded MT Bold",Arial,sans-serif;font-size:2.1rem;line-height:1;color:var(--blue-dark)}
+.admin-kpi span{font-weight:800}
+.admin-kpi small{color:var(--muted)}
+.admin-quick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:1rem}
+.admin-quick{display:grid;gap:.35rem;padding:1.1rem 1.2rem;border:2px solid var(--blue-dark);border-radius:16px;background:#fffdfa;text-decoration:none;color:inherit}
+.admin-quick:hover{background:#eef4ff}
+.admin-quick strong{color:var(--blue-dark)}
+.admin-quick span{color:var(--muted);line-height:1.45}
 @media(max-width:760px){
 .hero{grid-template-columns:1fr;padding-block:3rem;min-height:auto}
 .hero-mark{min-height:200px}

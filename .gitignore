@@ -11,3 +11,5 @@ docs/botakstore/
 !.env.example
 *.log
 *.tsbuildinfo
+icon.png
+favicon.ico
