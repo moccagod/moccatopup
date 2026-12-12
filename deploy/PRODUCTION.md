@@ -20,10 +20,10 @@ Jalankan langkah berikut di Ubuntu VPS. Jangan unggah `.env.local` ke GitHub. Si
 
 ## Pembayaran dan topup
 
-1. Di dashboard Midtrans **Production**, atur Payment Notification URL ke `https://moccatopup.com/api/webhooks/midtrans`. Aplikasi memakai Snap Redirect dan mengisi finish URL per transaksi. Periksa uji notifikasi dashboard sampai respons HTTP 200.
+1. Di dashboard Midtrans **Production**, atur Payment Notification URL ke `https://moccatopup.com/api/webhooks/midtrans`. Aplikasi memakai Snap Redirect dan mengisi finish URL per transaksi. Periksa uji notifikasi dashboard sampai respons HTTP 200. Periksa juga status aktivasi akun dan **Settings → Snap Preferences → Payment Channels**: kanal yang disetujui harus ada dalam daftar aktif. Pembuatan tautan Snap dapat berhasil meski checkout kemudian menampilkan “no payment channel available”.
 2. Di Digiflazz, pilih mode **Production**, masukkan IP keluar VPS ke **Production IP**, dan atur webhook `https://moccatopup.com/api/webhooks/digiflazz` dengan secret yang sama seperti `DIGIFLAZZ_WEBHOOK_SECRET`. Jalankan `curl -4 https://api.ipify.org` dari VPS untuk melihat IP keluar; IP itu belum tentu sama dengan IP SSH.
 3. Jalankan `node scripts/check-integrations.mjs` dengan environment produksi yang sudah dimuat. Pemeriksaan ini hanya membaca status order fiktif Midtrans, saldo Digiflazz, dan daftar harga; tidak membuat transaksi.
-4. Setelah SKU, harga, dan saldo dicek, jalankan `systemctl enable --now mocca-fulfill`. Worker mengirim transaksi Digiflazz nyata setelah notifikasi pembayaran sah. Buka produk dan nominal di `/admin/catalog` hanya setelah uji pesanan kecil berhasil dari pembayaran sampai topup. Produk awal tetap nonaktif.
+4. Setelah SKU, harga, saldo, dan kanal pembayaran dicek, buka hanya satu nominal uji untuk membuat satu order baru, lalu tutup kembali katalog. Setelah pembayaran sah, jalankan `node scripts/fulfill.mjs --production-order=MC-...` dengan environment server untuk memproses hanya order itu. Worker ini membatasi SKU ke `MT-MLBB-5` dan modal maksimal Rp2.500. Setelah status topup final sukses, pasang dan aktifkan service `mocca-fulfill` untuk order rutin; buka produk dan nominal lain secara bertahap.
 
 ## Operasional
 

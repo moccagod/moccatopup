@@ -11,8 +11,11 @@ try {
   const response = await fetch(`https://api.${production ? "" : "sandbox."}midtrans.com/v2/MC-CONNECTION-CHECK/status`, {
     headers: { Authorization: authorization }, signal: AbortSignal.timeout(10000), cache: "no-store"
   });
-  console.log(`Midtrans ${production ? "Production" : "Sandbox"}: HTTP ${response.status}${response.status === 404 ? " (kunci diterima; order uji tidak ada)" : ""}`);
-  if (!response.ok && response.status !== 404) failed = true;
+  const body = await response.json().catch(() => ({}));
+  const statusCode = String(body.status_code ?? "unknown").slice(0, 12);
+  const accepted = (response.ok || response.status === 404) && statusCode === "404";
+  console.log(`Midtrans ${production ? "Production" : "Sandbox"}: HTTP ${response.status}, status_code ${statusCode}${accepted ? " (kunci diterima; order pemeriksaan tidak ada)" : " (periksa kredensial atau respons API)"}`);
+  if (!accepted) failed = true;
 } catch (error) {
   failed = true;
   console.log(`Midtrans: koneksi gagal (${error instanceof Error ? error.name : "unknown"}, ${error instanceof Error && "cause" in error && error.cause && typeof error.cause === "object" && "code" in error.cause ? error.cause.code : "unknown"})`);
