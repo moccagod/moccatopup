@@ -1,0 +1,11 @@
+[Unit]
+Description=Weekly MoccaTopup backup restore test
+
+[Timer]
+OnCalendar=Sun *-*-* 03:30:00 Asia/Jakarta
+Persistent=true
+RandomizedDelaySec=15m
+Unit=mocca-backup-verify.service
+
+[Install]
+WantedBy=timers.target

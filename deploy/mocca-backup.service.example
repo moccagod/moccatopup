@@ -1,0 +1,12 @@
+[Unit]
+Description=MoccaTopup PostgreSQL encrypted offsite backup
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/mocca-backup.env
+ExecStart=/usr/local/sbin/mocca-backup-postgres
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

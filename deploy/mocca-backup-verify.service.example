@@ -1,0 +1,12 @@
+[Unit]
+Description=Verify MoccaTopup offsite backup by restoring PostgreSQL
+Wants=network-online.target
+After=network-online.target postgresql.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/mocca-backup.env
+ExecStart=/usr/local/sbin/mocca-verify-backup
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7

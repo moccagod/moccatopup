@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily MoccaTopup PostgreSQL offsite backup
+
+[Timer]
+OnCalendar=*-*-* 02:15:00 Asia/Jakarta
+Persistent=true
+RandomizedDelaySec=15m
+Unit=mocca-backup.service
+
+[Install]
+WantedBy=timers.target
