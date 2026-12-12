@@ -1,5 +1,7 @@
 # Mocca Topup
 
+Tahap 3 akun dan MocCash diimplementasikan pada kode lokal. Status penerapan dan gerbang rilis ada di [docs/STAGE_3_STATUS.md](docs/STAGE_3_STATUS.md). Untuk email akun, isi `RESEND_API_KEY` dan `ACCOUNT_EMAIL_FROM` dari domain pengirim Resend yang sudah diverifikasi. Jalankan migrasi `004`–`008` sebelum memakai halaman akun pada server. Pengujian pembayaran Production tetap menunggu kanal Midtrans aktif.
+
 Storefront Mobile Legends, panel katalog, checkout Midtrans, dan fulfillment Digiflazz. VPS `moccatopup.com` memakai Midtrans Production dan Digiflazz Production. Pembayaran dan topup dalam lingkungan ini memakai dana nyata.
 
 ## Menjalankan lokal

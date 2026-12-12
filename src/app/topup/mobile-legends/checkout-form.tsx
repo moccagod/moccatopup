@@ -1,20 +1,23 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 import { createOrder } from "@/app/topup/actions";
 
 type Choice = { id: string; name: string; price: number };
 const rupiah = (value: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
 
-export default function CheckoutForm({ variants, error }: { variants: Choice[]; error: boolean }) {
+export default function CheckoutForm({ variants, error, balanceError, canUseWallet, requestKey }: { variants: Choice[]; error: boolean; balanceError: boolean; canUseWallet: boolean; requestKey: string }) {
   const [selected, setSelected] = useState(variants[0].id);
+  const [payment, setPayment] = useState("midtrans");
   const current = variants.find((variant) => variant.id === selected) ?? variants[0];
 
   return <form id="ml-checkout" action={createOrder} className="tp-layout">
     <input type="hidden" name="quoted_price" value={current.price} />
+    <input type="hidden" name="request_key" value={requestKey} />
     <div className="tp-steps">
-      {error && <p className="form-error" role="alert">Data atau harga berubah. Periksa kembali pilihan dan ID game.</p>}
+      {error && <p className="form-error" role="alert">{balanceError ? "Saldo MocCash belum cukup. Isi saldo atau pilih QRIS, E-Wallet, Virtual Account." : "Data atau harga berubah. Periksa kembali pilihan dan ID game."}</p>}
 
       <section className="tp-step" aria-labelledby="step-account">
         <div className="tp-step-head">
@@ -64,13 +67,36 @@ export default function CheckoutForm({ variants, error }: { variants: Choice[]; 
       <section className="tp-step" aria-labelledby="step-contact">
         <div className="tp-step-head">
           <span className="tp-step-num" aria-hidden="true">3</span>
-          <div><h2 id="step-contact">Kontak</h2><p>Email boleh dikosongkan.</p></div>
+          <div><h2 id="step-contact">Kontak</h2><p>Email dan nomor WhatsApp boleh dikosongkan.</p></div>
         </div>
         <div className="tp-step-body tp-contact">
           <label className="tp-field" htmlFor="email">Email (opsional)
             <input id="email" name="email" type="email" maxLength={254} autoComplete="email" placeholder="nama@email.com" />
           </label>
-          <p className="tp-contact-note">Nomor pesanan dan kode akses akan muncul setelah pesanan dibuat. Simpan keduanya untuk mengecek status.</p>
+          <label className="tp-field" htmlFor="whatsapp">Nomor WhatsApp (opsional)
+            <input id="whatsapp" name="whatsapp" type="tel" inputMode="tel" pattern="(\+62|62|0)[0-9\s-]{8,17}" maxLength={20} autoComplete="tel" placeholder="Contoh: 081234567890" />
+            <small>Gunakan nomor Indonesia yang aktif jika ingin mencantumkan kontak WhatsApp.</small>
+          </label>
+          <p className="tp-contact-note">Setelah kembali dari pembayaran, simpan nomor pesanan dan kode akses pada halaman status.</p>
+        </div>
+      </section>
+      <section className="tp-step" aria-labelledby="step-payment">
+        <div className="tp-step-head"><span className="tp-step-num" aria-hidden="true">4</span><div><h2 id="step-payment">Pembayaran</h2><p>Pilih salah satu cara bayar.</p></div></div>
+        <div className="tp-step-body tp-payment-cards">
+          <div className={`tp-payment-card${payment === "moccash" ? " is-selected" : ""}`}>
+            <label className="tp-payment-option">
+              <span><strong>MocCash</strong><small>Bayar dengan saldo akun.</small></span>
+              <input type="radio" name="payment_method" value="moccash" checked={payment === "moccash"} onChange={() => setPayment("moccash")} disabled={!canUseWallet} />
+            </label>
+            {!canUseWallet && <p className="tp-payment-login">Harus login dan verifikasi email dulu. <Link href="/account?mode=login">Masuk akun</Link></p>}
+          </div>
+          <div className={`tp-payment-card${payment === "midtrans" ? " is-selected" : ""}`}>
+            <label className="tp-payment-option">
+              <span><strong>QRIS, E-Wallet, Virtual Account</strong><small>Pilih metode dan penyedia di halaman pembayaran.</small></span>
+              <input type="radio" name="payment_method" value="midtrans" checked={payment === "midtrans"} onChange={() => setPayment("midtrans")} required />
+            </label>
+            <p className="tp-payment-note">Ketersediaan metode mengikuti kanal pembayaran yang aktif.</p>
+          </div>
         </div>
       </section>
     </div>
@@ -84,10 +110,10 @@ export default function CheckoutForm({ variants, error }: { variants: Choice[]; 
         </div>
         <dl>
           <div><dt>Nominal</dt><dd>{current.name}</dd></div>
-          <div><dt>Pembayaran</dt><dd>Midtrans</dd></div>
+          <div><dt>Pembayaran</dt><dd>{payment === "moccash" ? "MocCash" : "QRIS, E-Wallet, Virtual Account"}</dd></div>
           <div className="tp-summary-total"><dt>Total bayar</dt><dd aria-live="polite">{rupiah(current.price)}</dd></div>
         </dl>
-        <button className="tp-buy" type="submit">Buat pesanan</button>
+        <button className="tp-buy" type="submit">Lanjutkan pembayaran</button>
         <p className="tp-summary-note">Periksa ID game dan total sebelum melanjutkan ke pembayaran.</p>
       </div>
     </aside>

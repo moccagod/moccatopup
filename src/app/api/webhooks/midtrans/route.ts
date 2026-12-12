@@ -1,18 +1,48 @@
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
-import { getMidtransStatus, MidtransNotice, validSignature } from "@/lib/midtrans";
+import { getMidtransStatus, validSignature, type MidtransNotice } from "@/lib/midtrans";
 import { logEvent } from "@/lib/log";
+import { creditWallet } from "@/lib/wallet";
 
 export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   let notice: MidtransNotice;
   try { notice = await request.json(); } catch { return NextResponse.json({ error: "Invalid JSON" }, { status: 400 }); }
   if (!notice || typeof notice !== "object" || Array.isArray(notice)) return NextResponse.json({ error: "Invalid notification" }, { status: 400 });
-  if (typeof notice.order_id !== "string" || !/^MC-[A-F0-9]{16}$/.test(notice.order_id)) return NextResponse.json({ ok: true, ignored: true });
+  if (typeof notice.order_id !== "string" || !/^(MC|WT)-[A-F0-9]{16}$/.test(notice.order_id)) return NextResponse.json({ ok: true, ignored: true });
   if (!validSignature(notice)) return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   let verified: MidtransNotice;
   try { verified = await getMidtransStatus(notice.order_id!); }
   catch { return NextResponse.json({ error: "Status verification unavailable" }, { status: 503 }); }
+  if (notice.order_id.startsWith("WT-")) {
+    const client = await db().connect();
+    try {
+      await client.query("BEGIN");
+      const result = await client.query<{ id: string; user_id: string; amount_rp: string; status: string }>(
+        `SELECT t.id,t.user_id,t.amount_rp,t.status FROM wallet_topups t JOIN payments p ON p.wallet_topup_id=t.id WHERE p.idempotency_key=$1 FOR UPDATE OF t`, [notice.order_id],
+      );
+      const topup = result.rows[0];
+      if (!topup || verified.order_id !== notice.order_id || Number(verified.gross_amount) !== Number(topup.amount_rp)) {
+        await client.query("ROLLBACK"); return NextResponse.json({ error: "Transaction mismatch" }, { status: 400 });
+      }
+      const status = verified.transaction_status;
+      const paid = status === "settlement" || (status === "capture" && verified.fraud_status === "accept");
+      const failed = ["deny", "cancel", "failure"].includes(status || "") || (status === "capture" && verified.fraud_status === "deny");
+      const expired = status === "expire";
+      if (paid && topup.status === "pending") {
+        await creditWallet(client, topup.user_id, Number(topup.amount_rp), `wallet-topup:${topup.id}`, "topup");
+        await client.query("UPDATE wallet_topups SET status='paid' WHERE id=$1", [topup.id]);
+        await client.query("UPDATE payments SET status='paid',provider_reference=$2,updated_at=now() WHERE wallet_topup_id=$1", [topup.id, verified.transaction_id || null]);
+      } else if ((failed || expired) && topup.status === "pending") {
+        const next = expired ? "expired" : "failed";
+        await client.query("UPDATE wallet_topups SET status=$2 WHERE id=$1", [topup.id, next]);
+        await client.query("UPDATE payments SET status=$2,updated_at=now() WHERE wallet_topup_id=$1", [topup.id, next]);
+      }
+      await client.query("COMMIT");
+      return NextResponse.json({ ok: true });
+    } catch { await client.query("ROLLBACK"); logEvent("error", "wallet_callback_failed", { route: "/api/webhooks/midtrans" }); return NextResponse.json({ error: "Processing failed" }, { status: 500 }); }
+    finally { client.release(); }
+  }
   const client = await db().connect();
   try {
     await client.query("BEGIN");

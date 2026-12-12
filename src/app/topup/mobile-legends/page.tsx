@@ -1,16 +1,20 @@
 import Image from "next/image";
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { activeVariants } from "@/lib/topup";
 import CheckoutForm from "./checkout-form";
+import { currentUser } from "@/lib/user-account";
+import SiteFooter from "@/app/site-footer";
 
 export const dynamic = "force-dynamic";
 export const metadata = { title: "Topup Mobile Legends | Mocca Topup" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
+  const user = await currentUser();
   const variants = (await activeVariants()).filter((v) => v.slug === "mobile-legends").map((v) => ({ id: v.id, name: v.name, price: (v.manual_price_rp === null ? Number(v.base_price_rp) + Number(v.margin_rp) : Number(v.manual_price_rp)) }));
   return (
-    <main id="main" className="container checkout-page">
+    <><main id="main" className="container checkout-page">
       <nav className="tp-crumb" aria-label="Breadcrumb">
         <Link href="/">Beranda</Link>
         <span className="sep" aria-hidden="true">/</span>
@@ -35,7 +39,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
         </div>
       </section>
 
-      {variants.length === 0 ? <div className="notice" style={{ marginTop: "1.5rem" }}><strong>Topup belum dibuka.</strong><p className="muted">Nominal Mobile Legends belum tersedia. Periksa kembali nanti.</p></div> : <CheckoutForm variants={variants} error={!!error} />}
-    </main>
+      {variants.length === 0 ? <div className="notice" style={{ marginTop: "1.5rem" }}><strong>Topup belum dibuka.</strong><p className="muted">Nominal Mobile Legends belum tersedia. Periksa kembali nanti.</p></div> : <CheckoutForm variants={variants} error={!!error} balanceError={error === "balance"} canUseWallet={!!user?.email_verified_at} requestKey={randomUUID()} />}
+    </main><SiteFooter /></>
   );
 }

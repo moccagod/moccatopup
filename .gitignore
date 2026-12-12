@@ -5,6 +5,7 @@ docs/botakstore/
 .docker-local/
 .private/
 .next/
+.playwright-cli/
 .env
 .env.*
 !.env.example

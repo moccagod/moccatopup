@@ -58,6 +58,20 @@
 
 .tp-contact{display:grid;gap:.9rem}
 .tp-contact-note{margin:0;border-left:5px solid var(--focus);padding:.7rem .9rem;background:var(--cream);font-size:.87rem;line-height:1.5;color:var(--muted)}
+.tp-payment-cards{display:grid;gap:.9rem}
+.tp-payment-card{min-width:0;margin:0;padding:1rem;border:2px solid var(--blue-dark);border-radius:14px;background:var(--cream)}
+.tp-payment-card.is-selected{background:#edf2fb}
+.tp-payment-option{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:48px;cursor:pointer}
+.tp-payment-option span{display:grid;gap:.2rem;min-width:0}
+.tp-payment-option strong{color:var(--blue-dark);font-size:1rem;line-height:1.3}
+.tp-payment-option small{color:var(--muted);font-size:.84rem;line-height:1.4}
+.tp-payment-option input{width:20px;height:20px;flex:none;accent-color:var(--blue-dark);cursor:pointer}
+.tp-payment-option input:disabled{cursor:not-allowed}
+.tp-payment-option:has(input:disabled){cursor:default}
+.tp-payment-card:focus-within{outline:3px solid var(--focus-ring);outline-offset:2px}
+.tp-payment-login,.tp-payment-note{margin:.25rem 0 0;color:var(--muted);font-size:.85rem;line-height:1.5}
+.tp-payment-login a{color:var(--blue-dark);font-weight:800}
+.tp-payment-note{margin-top:.5rem}
 .form-error{padding:.8rem;background:#fff0ef;border-left:4px solid var(--cherry);color:#71211d;font-size:.9rem}
 
 .tp-summary{position:sticky;top:calc(var(--header-height) + 1.25rem);background:var(--white);border:2px solid var(--blue-dark);border-radius:18px;box-shadow:var(--comic-shadow);overflow:hidden}

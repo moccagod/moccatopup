@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { headers } from "next/headers";
 import { db } from "@/lib/db";
+import { currentUser } from "@/lib/user-account";
 
 export const rupiah = (value: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
 export const digest = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -22,14 +23,18 @@ export function validGameId(value: string, pattern: string) {
 }
 
 export async function authorizedOrder(number: string, key: string) {
-  if (!/^MC-[A-F0-9]{16}$/.test(number) || !/^[A-Za-z0-9_-]{32}$/.test(key)) return null;
+  if (!/^MC-[A-F0-9]{16}$/.test(number)) return null;
+  const account = await currentUser();
+  const validKey = /^[A-Za-z0-9_-]{32}$/.test(key);
+  if (!validKey && !account) return null;
   const ip=(await headers()).get("x-real-ip") || (await headers()).get("x-forwarded-for")?.split(",")[0] || "unknown";
   const limitKey=digest(`${number}:${ip.slice(0,64)}`);
   const limit=await db().query<{attempts:number}>(`SELECT attempts FROM order_lookup_limits WHERE key=$1 AND window_start>now()-interval '15 minutes'`,[limitKey]);
   if ((limit.rows[0]?.attempts||0)>10) return null;
-  const result = await db().query<{ id:string; order_number:string; payment_status:string; fulfillment_status:string; total_rp:string; game_user_id:string; game_zone_id:string|null; contact_email:string|null; created_at:Date; updated_at:Date; product_name:string; variant_name:string; checkout_url:string|null; access_token_hash:string }>(`SELECT o.*, i.product_name, i.variant_name, p.checkout_url FROM orders o JOIN order_items i ON i.order_id=o.id LEFT JOIN payments p ON p.order_id=o.id WHERE o.order_number=$1`, [number]);
+  const result = await db().query<{ id:string; user_id:string|null; order_number:string; payment_status:string; fulfillment_status:string; total_rp:string; game_user_id:string; game_zone_id:string|null; contact_email:string|null; created_at:Date; updated_at:Date; product_name:string; variant_name:string; checkout_url:string|null; access_token_hash:string }>(`SELECT o.*, i.product_name, i.variant_name, p.checkout_url FROM orders o JOIN order_items i ON i.order_id=o.id LEFT JOIN payments p ON p.order_id=o.id WHERE o.order_number=$1`, [number]);
   const order = result.rows[0];
-  if (!order || !timingSafeEqual(Buffer.from(digest(key), "hex"), Buffer.from(order.access_token_hash, "hex"))) {
+  if (order && account && order.user_id === account.id) return order;
+  if (!order || !validKey || !timingSafeEqual(Buffer.from(digest(key), "hex"), Buffer.from(order.access_token_hash, "hex"))) {
     await db().query(`INSERT INTO order_lookup_limits(key,attempts,window_start) VALUES($1,1,now()) ON CONFLICT(key) DO UPDATE SET attempts=CASE WHEN order_lookup_limits.window_start<now()-interval '15 minutes' THEN 1 ELSE order_lookup_limits.attempts+1 END,window_start=CASE WHEN order_lookup_limits.window_start<now()-interval '15 minutes' THEN now() ELSE order_lookup_limits.window_start END`,[limitKey]);
     return null;
   }

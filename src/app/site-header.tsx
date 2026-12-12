@@ -1,17 +1,42 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+function NavIcon({ name }: { name: "home" | "game" | "receipt" | "help" }) {
+  const paths = {
+    home: <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></>,
+    game: <><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 12h5M9.5 9.5v5M16.5 11.5h.01M19 14h.01"/></>,
+    receipt: <><path d="M5 3h14v18l-3-2-4 2-4-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h4"/></>,
+    help: <><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1 .8-1.6 1.3-1.6 2.6M12 17h.01"/></>,
+  };
+  return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
+}
 
 export default function SiteHeader() {
-  return <header className="site-header">
-    <div className="container header-inner">
-      <Link className="brand" href="/" aria-label="Mocca Topup, beranda">
-        <Image src="/logo-transparan.png" width={46} height={46} alt="" priority />
-        <span>Mocca Topup</span>
-      </Link>
-      <nav aria-label="Navigasi utama">
-        <Link href="/#produk">Topup</Link>
-        <Link href="/order">Cek pesanan</Link>
-      </nav>
-    </div>
-  </header>;
+  const pathname = usePathname();
+  return <>
+    <header className="site-header">
+      <div className="container header-inner">
+        <Link className="brand" href="/" aria-label="Mocca Topup, beranda">
+          <Image src="/logo-transparan.png" width={48} height={48} alt="" priority />
+          <span>Mocca Topup</span>
+        </Link>
+        <nav className="desktop-nav" aria-label="Navigasi utama">
+          <Link className={pathname === "/" ? "active" : undefined} aria-current={pathname === "/" ? "page" : undefined} href="/">Beranda</Link>
+          <Link className={pathname.startsWith("/topup") ? "active" : undefined} aria-current={pathname.startsWith("/topup") ? "page" : undefined} href="/#produk">Topup Game</Link>
+          <Link className={pathname.startsWith("/order") ? "active" : undefined} aria-current={pathname.startsWith("/order") ? "page" : undefined} href="/order">Cek Pesanan</Link>
+          <Link href="/#bantuan">Bantuan</Link>
+        </nav>
+        <Link className="login-button" href="/account?mode=login">Masuk <span aria-hidden="true">↗</span></Link>
+      </div>
+    </header>
+    <nav className="mobile-nav" aria-label="Navigasi bawah">
+      <Link aria-current={pathname === "/" ? "page" : undefined} href="/"><NavIcon name="home"/><span>Beranda</span></Link>
+      <Link aria-current={pathname.startsWith("/topup") ? "page" : undefined} href="/#produk"><NavIcon name="game"/><span>Topup</span></Link>
+      <Link aria-current={pathname.startsWith("/order") ? "page" : undefined} href="/order"><NavIcon name="receipt"/><span>Cek</span></Link>
+      <Link href="/#bantuan"><NavIcon name="help"/><span>Bantuan</span></Link>
+    </nav>
+  </>;
 }

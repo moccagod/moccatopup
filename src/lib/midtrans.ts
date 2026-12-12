@@ -5,8 +5,8 @@ const base = () => process.env.MIDTRANS_IS_PRODUCTION === "true" ? "https://app.
 const apiBase = () => process.env.MIDTRANS_IS_PRODUCTION === "true" ? "https://api.midtrans.com" : "https://api.sandbox.midtrans.com";
 const auth = () => `Basic ${Buffer.from(`${serverKey()}:`).toString("base64")}`;
 
-export async function createSnap(orderNumber: string, amount: number, itemName: string, finishUrl: string, email?: string) {
-  const response = await fetch(`${base()}/snap/v1/transactions`, { method: "POST", headers: { Authorization: auth(), "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ transaction_details: { order_id: orderNumber, gross_amount: amount }, item_details: [{ id: "ml-topup", price: amount, quantity: 1, name: itemName.slice(0, 50) }], callbacks: { finish: finishUrl, error: finishUrl }, ...(email ? { customer_details: { email } } : {}) }), signal: AbortSignal.timeout(12000), cache: "no-store" });
+export async function createSnap(orderNumber: string, amount: number, itemName: string, finishUrl: string, email?: string, itemId = "ml-topup", enabledPayments?: string[], phone?: string) {
+  const response = await fetch(`${base()}/snap/v1/transactions`, { method: "POST", headers: { Authorization: auth(), "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ transaction_details: { order_id: orderNumber, gross_amount: amount }, item_details: [{ id: itemId, price: amount, quantity: 1, name: itemName.slice(0, 50) }], callbacks: { finish: finishUrl, error: finishUrl }, ...(enabledPayments ? { enabled_payments: enabledPayments } : {}), ...(email || phone ? { customer_details: { ...(email ? { email } : {}), ...(phone ? { phone } : {}) } } : {}) }), signal: AbortSignal.timeout(12000), cache: "no-store" });
   if (!response.ok) throw new Error(`Midtrans create HTTP ${response.status}`);
   const data = await response.json() as { redirect_url?: string };
   const allowed = process.env.MIDTRANS_IS_PRODUCTION === "true" ? "app.midtrans.com" : "app.sandbox.midtrans.com";
