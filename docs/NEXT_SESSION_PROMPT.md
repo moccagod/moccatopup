@@ -1,6 +1,6 @@
 Lanjutkan proyek MoccaTopup di `C:\Users\MoccaGod\Desktop\webDev\moccatopup`. Baca `docs/STAGE_2_STATUS.md` dan `deploy/PRODUCTION.md` lebih dahulu.
 
-VPS `moccatopup.com` memakai Midtrans Production (`MIDTRANS_IS_PRODUCTION=true`) dan Digiflazz Production (`DIGIFLAZZ_TESTING=false`). Jangan mengubah keduanya ke Sandbox atau Development. Periksa `git log -1` untuk commit aktif. Storefront dan health hidup. `mocca-fulfill` masih inactive. Produk Mobile Legends dan varian `MT-MLBB-5` sekarang nonaktif; harga jual varian Rp1.644, modal Rp1.565.
+VPS `moccatopup.com` memakai Midtrans Production (`MIDTRANS_IS_PRODUCTION=true`) dan Digiflazz Production (`DIGIFLAZZ_TESTING=false`). Jangan mengubah keduanya ke Sandbox atau Development. Periksa `git log -1` untuk commit aktif. Storefront dan health hidup. Unit `mocca-fulfill` terpasang tetapi disabled/inactive. Produk Mobile Legends dan varian `MT-MLBB-5` sekarang nonaktif; harga jual varian Rp1.644, modal Rp1.565. Backup offsite masih manual; jadwal rutin belum dipasang.
 
 Backup database terbaru di luar VPS: `.private/mocca-topup-20261212-pending.dump`; hash dan uji restore tercatat di `docs/STAGE_2_STATUS.md`. Jangan commit berkas backup atau secret.
 
