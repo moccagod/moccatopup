@@ -187,8 +187,19 @@ html{scroll-behavior:auto}
 .login-button{display:inline-flex;align-items:center;justify-content:center;gap:.55rem;min-width:112px;min-height:44px;padding:.55rem 1rem;background:#f8c632;border:2px solid var(--blue-dark);border-radius:8px;box-shadow:3px 3px 0 var(--blue-dark);color:var(--ink);font-weight:900;text-decoration:none;white-space:nowrap;transition:transform .15s ease,box-shadow .15s ease,background-color .15s ease}
 .login-button:hover{background:#ffdc66;transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--blue-dark)}
 .login-button:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--blue-dark)}
+.account-icon{display:inline-flex;align-items:center;justify-content:center;gap:.3rem;padding:.5rem;background:var(--white);border:2px solid var(--blue-dark);border-radius:50%;width:40px;height:40px;text-decoration:none;color:var(--blue);font-size:1.2rem;transition:background .15s,color .15s}
+.account-icon:hover{background:var(--blue-dark);color:var(--white)}
+.account-icon:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .login-button span{font-size:1.15rem;line-height:1}
 .mobile-nav{display:none}
+@media(max-width:900px){
+  .mobile-nav{display:grid;grid-template-columns:repeat(5,1fr);position:sticky;left:1rem;right:1rem;bottom:0;z-index:80;gap:.15rem;padding:.45rem;border:2px solid #b4c9e8;border-radius:22px;background:rgba(247,248,238,.96);box-shadow:0 10px 28px rgba(19,62,135,.18);backdrop-filter:blur(10px)}
+  .mobile-nav a{display:flex;flex-direction:column;align-items:center;gap:.25rem;min-height:52px;padding:.35rem .25rem;border-radius:14px;color:#5a6883;font-size:.72rem;font-weight:900;text-decoration:none}
+  .mobile-nav a svg{display:block}
+  .mobile-nav a[aria-current="page"]{color:var(--blue-dark);background:#dbe7ff}
+  .mobile-nav a:hover{color:var(--blue-dark)}
+  .site-footer{margin-top:calc(env(safe-area-inset-bottom) + 1.25rem)}
+}
 .home-hero{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(380px,1fr);align-items:center;gap:1.5rem;min-height:calc(100svh - var(--header-height));padding-block:1.5rem}
 .home-banner{display:block;width:100%;height:clamp(410px,62svh,520px);object-fit:contain;background:#f8c632;border:3px solid var(--ink);border-radius:30px;box-shadow:7px 7px 0 var(--ink)}
 .hero-panel{display:flex;flex-direction:column;justify-content:center;height:clamp(410px,62svh,520px);padding:clamp(1.4rem,2.5vw,2rem);background:var(--white);border:3px solid var(--ink);border-radius:30px;box-shadow:7px 7px 0 var(--ink)}
@@ -224,13 +235,11 @@ a.game-card:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--blue-
 .home-cta p{max-width:640px;color:var(--ink)}
 .home-cta .button{gap:.4rem;margin:0;background:var(--white);color:var(--ink);border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
 .home-cta .button:hover{background:var(--cream)}
-.site-footer{margin-top:3rem;background:#102c5d;color:#fff}
 .footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1.25fr;gap:clamp(1.5rem,4vw,3rem);padding-block:3rem 2.5rem}
 .footer-brand{color:#fff;font-size:1.3rem}
 .footer-brand img{width:52px;height:52px;padding:5px;background:#fff;border:2px solid #fff;border-radius:10px}
 .footer-brand-block p{max-width:330px;line-height:1.7;color:#d5e3f8}
 .site-footer h2{margin:.35rem 0 1rem;color:#fff;font-family:inherit;font-size:.9rem;font-weight:900;letter-spacing:.05em;text-transform:uppercase}
-.site-footer nav,.footer-info{display:flex;flex-direction:column;align-items:flex-start;gap:.65rem}
 .site-footer nav a,.footer-info a{color:#d5e3f8;text-decoration:none}
 .site-footer nav a:hover,.footer-info a:hover{text-decoration:underline;color:#fff}
 .footer-payment p{margin:.25rem 0 .9rem;color:#d5e3f8;line-height:1.6}
