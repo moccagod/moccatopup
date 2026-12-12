@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily joki login data retention cleanup
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 Asia/Jakarta
+Persistent=true
+Unit=mocca-joki-purge.service
+
+[Install]
+WantedBy=timers.target

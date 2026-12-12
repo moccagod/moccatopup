@@ -7,7 +7,7 @@ import { currentUser } from "@/lib/user-account";
 import SiteFooter from "@/app/site-footer";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Topup Mobile Legends | Mocca Topup" };
+export const metadata = { title: "Mocca Topup" };
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;

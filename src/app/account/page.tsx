@@ -8,7 +8,7 @@ import { changePassword, login, logout, register, requestReset, resendVerificati
 import { createWalletTopup } from "./wallet-actions";
 
 export const dynamic = "force-dynamic";
-export const metadata = { title: "Akun dan MocCash | Mocca Topup" };
+export const metadata = { title: "Mocca Topup" };
 type Params = { mode?: string; error?: string; token?: string; sent?: string; registered?: string; reset?: string };
 
 async function verify(form: FormData) {

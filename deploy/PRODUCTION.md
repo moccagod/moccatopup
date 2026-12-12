@@ -31,4 +31,12 @@ Jalankan langkah berikut di Ubuntu VPS. Jangan unggah `.env.local` ke GitHub. Si
 - Buat backup PostgreSQL berkala ke lokasi terpisah dari VPS, lalu uji pemulihannya. Pantau sertifikat dengan `systemctl status certbot.timer`.
 - Saat update kode: tarik commit yang dipilih, `npm ci`, `npm run build`, jalankan migrasi, lalu restart dua service. Simpan backup database sebelum migrasi.
 
+## Tahap 4: joki
+
+- Migrasi `010`–`012` menambah layanan joki, checkout, pembayaran, kredensial terenkripsi, pengumuman, dan catatan admin. Buat dump PostgreSQL baru dan uji restore sebelum menerapkannya pada VPS.
+- Biarkan `JOKI_BOOKING_ENABLED=false` saat rilis awal. Semua rank joki juga nonaktif di database. Halaman dan panel dapat ditinjau tanpa menerima pesanan.
+- Sebelum membuka pemesanan, isi `JOKI_CREDENTIALS_KEY` dengan 32 byte acak dalam format hex (64 karakter) di `/etc/mocca-topup.env`. Simpan salinan kunci di tempat aman di luar VPS, terpisah dari backup database. Jangan menaruhnya di Git atau log.
+- Pasang `deploy/mocca-joki-purge.service.example` dan `deploy/mocca-joki-purge.timer.example` sebagai unit systemd, periksa path Node dan direktori kerja, lalu aktifkan timer. Skrip menghapus kredensial permintaan pending lebih dari dua hari dan kredensial tersisa lebih dari 30 hari.
+- Pastikan kanal Midtrans Production, backup offsite terjadwal beserta restore, dan prosedur refund pembatalan joki berbayar siap sebelum mengaktifkan `JOKI_BOOKING_ENABLED` atau rank. Pembukaan joki tidak mengubah mode Midtrans/Digiflazz, produk topup, maupun worker fulfillment.
+
 Rujukan: [Midtrans Access Keys](https://docs.midtrans.com/docs/access-keys), [Midtrans notification](https://docs.midtrans.com/docs/https-notification-webhooks), [Digiflazz buyer setup](https://developer.digiflazz.com/api/buyer/persiapan/), [Digiflazz webhook](https://developer.digiflazz.com/api/buyer/webhook/).

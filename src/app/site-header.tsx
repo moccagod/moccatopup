@@ -4,12 +4,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-function NavIcon({ name }: { name: "home" | "game" | "receipt" | "help" }) {
+function NavIcon({ name }: { name: "home" | "game" | "receipt" | "joki" }) {
   const paths = {
     home: <><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M9 21v-7h6v7"/></>,
     game: <><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 12h5M9.5 9.5v5M16.5 11.5h.01M19 14h.01"/></>,
     receipt: <><path d="M5 3h14v18l-3-2-4 2-4-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h4"/></>,
-    help: <><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-1 .8-1.6 1.3-1.6 2.6M12 17h.01"/></>,
+    joki: <><path d="M4 20h16M7 20l2-8 3 3 3-3 2 8M8 8l4-5 4 5"/></>,
   };
   return <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
@@ -26,6 +26,7 @@ export default function SiteHeader() {
         <nav className="desktop-nav" aria-label="Navigasi utama">
           <Link className={pathname === "/" ? "active" : undefined} aria-current={pathname === "/" ? "page" : undefined} href="/">Beranda</Link>
           <Link className={pathname.startsWith("/topup") ? "active" : undefined} aria-current={pathname.startsWith("/topup") ? "page" : undefined} href="/#produk">Topup Game</Link>
+          <Link className={pathname.startsWith("/joki") ? "active" : undefined} aria-current={pathname.startsWith("/joki") ? "page" : undefined} href="/joki">Joki MLBB</Link>
           <Link className={pathname.startsWith("/order") ? "active" : undefined} aria-current={pathname.startsWith("/order") ? "page" : undefined} href="/order">Cek Pesanan</Link>
           <Link href="/#bantuan">Bantuan</Link>
         </nav>
@@ -36,7 +37,7 @@ export default function SiteHeader() {
       <Link aria-current={pathname === "/" ? "page" : undefined} href="/"><NavIcon name="home"/><span>Beranda</span></Link>
       <Link aria-current={pathname.startsWith("/topup") ? "page" : undefined} href="/#produk"><NavIcon name="game"/><span>Topup</span></Link>
       <Link aria-current={pathname.startsWith("/order") ? "page" : undefined} href="/order"><NavIcon name="receipt"/><span>Cek</span></Link>
-      <Link href="/#bantuan"><NavIcon name="help"/><span>Bantuan</span></Link>
+      <Link aria-current={pathname.startsWith("/joki") ? "page" : undefined} href="/joki"><NavIcon name="joki"/><span>Joki</span></Link>
     </nav>
   </>;
 }

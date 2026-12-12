@@ -1,0 +1,11 @@
+[Unit]
+Description=Remove expired MoccaTopup joki login data
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=mocca
+Group=mocca
+WorkingDirectory=/opt/mocca-topup/current
+EnvironmentFile=/etc/mocca-topup.env
+ExecStart=/usr/bin/node scripts/purge-joki-credentials.mjs

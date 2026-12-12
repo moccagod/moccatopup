@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { activeVariants, rupiah, sellPrice } from "@/lib/topup";
+import { db } from "@/lib/db";
 import SiteFooter from "./site-footer";
 
 export const dynamic = "force-dynamic";
@@ -8,22 +9,25 @@ export const dynamic = "force-dynamic";
 export default async function Home() {
   const variants = (await activeVariants()).filter((variant) => variant.slug === "mobile-legends");
   const startingPrice = variants.length ? Math.min(...variants.map(sellPrice)) : null;
+  const banner = (await db().query<{ headline: string; body: string; active: boolean }>("SELECT headline,body,active FROM site_banner WHERE id=true")).rows[0];
+  const promotions = (await db().query<{ id: string; title: string; description: string }>("SELECT id,title,description FROM promotions WHERE active=true AND (starts_at IS NULL OR starts_at <= now()) AND (ends_at IS NULL OR ends_at > now()) ORDER BY updated_at DESC LIMIT 3")).rows;
 
   return <>
     <main id="main">
       <section className="home-hero container" aria-labelledby="hero-title">
         <Image className="home-banner" src="/banner.png" width={1280} height={720} alt="Mocca Topup. Topup dan joki game kesayangan kalian di sini." priority sizes="(max-width: 760px) 100vw, 650px" />
         <div className="hero-panel">
-          <p className="hero-kicker">Layanan Online 24/7</p>
-          <h1 id="hero-title">Mocca <span>Topup</span></h1>
-          <p>Topup &amp; Joki Game kesayangan kalian di Mocca Topup</p>
+          <p className="hero-kicker">Mobile Legends</p>
+          <h1 id="hero-title">{banner?.active ? banner.headline : <>Mocca <span>Topup</span></>}</h1>
+          <p>{banner?.active ? banner.body : "Topup Mobile Legends dengan harga yang terlihat sebelum bayar."}</p>
           <ul className="hero-points">
             <li><span aria-hidden="true">01</span><div><strong>Harga terlihat di awal</strong><small>Nominal dan total tampil sebelum bayar.</small></div></li>
             <li><span aria-hidden="true">02</span><div><strong>Pembayaran tercatat</strong><small>Detail pesanan tersedia untuk dicek.</small></div></li>
           </ul>
-          <div className="hero-actions"><a className="button" href="#produk"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 12h5M9.5 9.5v5M16.5 11.5h.01M19 14h.01"/></svg>Lihat Topup</a><Link href="/order">Cek pesanan <span aria-hidden="true">↗</span></Link></div>
+          <div className="hero-actions"><a className="button" href="#produk"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 12h5M9.5 9.5v5M16.5 11.5h.01M19 14h.01"/></svg>Lihat Topup</a><Link href="/joki">Lihat joki</Link></div>
         </div>
       </section>
+      {promotions.length > 0 && <section className="container home-promotions" aria-label="Pengumuman toko">{promotions.map(promo => <article key={promo.id}><strong>{promo.title}</strong><p>{promo.description}</p></article>)}</section>}
       <section id="produk" className="container section" aria-labelledby="produk-title">
         <div className="section-head">
           <div>
