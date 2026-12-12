@@ -4,12 +4,13 @@ import { db } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/admin";
 
 const cookieName = "mocca_user_session";
+const minPasswordLength = 8;
 const digest = (token: string) => createHash("sha256").update(token).digest("hex");
 const validEmail = (email: string) => email.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
 
 export async function registerUser(emailInput: string, password: string) {
   const email = emailInput.trim().toLowerCase();
-  if (!validEmail(email) || password.length < 16 || password.length > 1024) return { ok: false as const, reason: "invalid" as const };
+  if (!validEmail(email) || password.length < minPasswordLength || password.length > 1024) return { ok: false as const, reason: "invalid" as const };
   const passwordHash = await hashPassword(password);
   const token = randomBytes(32).toString("hex");
   const client = await db().connect();
@@ -110,7 +111,7 @@ export async function requestPasswordReset(emailInput: string) {
 }
 
 export async function resetUserPassword(token: string, password: string) {
-  if (!/^[a-f0-9]{64}$/.test(token) || password.length < 16 || password.length > 1024) return false;
+  if (!/^[a-f0-9]{64}$/.test(token) || password.length < minPasswordLength || password.length > 1024) return false;
   const passwordHash = await hashPassword(password);
   const client = await db().connect();
   try {
@@ -155,7 +156,7 @@ export async function issueVerificationToken(userId: string) {
 }
 
 export async function changeUserPassword(userId: string, currentPassword: string, newPassword: string) {
-  if (currentPassword.length > 1024 || newPassword.length < 16 || newPassword.length > 1024) return false;
+  if (currentPassword.length > 1024 || newPassword.length < minPasswordLength || newPassword.length > 1024) return false;
   const client = await db().connect();
   try {
     await client.query("BEGIN");

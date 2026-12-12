@@ -23,10 +23,12 @@ const account = await import("../src/lib/user-account.ts");
 const client = new Client({ connectionString: process.env.DATABASE_URL });
 await client.connect();
 const email = `${randomUUID()}@example.test`;
-const original = `Initial-${randomUUID()}`;
-const replacement = `Changed-${randomUUID()}`;
+const original = "Test123!";
+const replacement = "Reset123!";
+const changed = "Change1!";
 let userId;
 try {
+  if ((await account.registerUser(email, "Short7!")).ok) throw new Error("Seven-character password accepted");
   const registered = await account.registerUser(email, original);
   if (!registered.ok) throw new Error("Registration failed");
   userId = registered.userId;
@@ -36,14 +38,19 @@ try {
   if (!await account.loginUser(email, original)) throw new Error("Login failed");
   if ((await account.currentUser())?.id !== userId) throw new Error("Session missing");
   const resetToken = await account.requestPasswordReset(email);
+  if (resetToken && await account.resetUserPassword(resetToken, "Short7!")) throw new Error("Seven-character reset password accepted");
   if (!resetToken || !await account.resetUserPassword(resetToken, replacement)) throw new Error("Password reset failed");
   if (await account.resetUserPassword(resetToken, replacement)) throw new Error("Reset token reused");
   if (await account.currentUser()) throw new Error("Old session survived password reset");
   if (await account.loginUser(email, original)) throw new Error("Old password accepted");
   if (!await account.loginUser(email, replacement)) throw new Error("New password rejected");
+  if (await account.changeUserPassword(userId, replacement, "Short7!")) throw new Error("Seven-character new password accepted");
+  if (!await account.changeUserPassword(userId, replacement, changed)) throw new Error("Eight-character password change failed");
+  if (await account.currentUser()) throw new Error("Old session survived password change");
+  if (!await account.loginUser(email, changed)) throw new Error("Changed password rejected");
   await account.logoutUser();
   if (await account.currentUser()) throw new Error("Logout failed");
-  console.log("Account smoke test passed: register, verify once, login, reset once, revoke sessions, logout");
+  console.log("Account smoke test passed: eight-character registration, reset and change; seven-character rejection; session revocation");
 } finally {
   if (userId) {
     await client.query("DELETE FROM wallet_accounts WHERE user_id=$1", [userId]);
