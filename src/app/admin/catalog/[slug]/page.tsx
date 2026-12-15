@@ -1,4 +1,4 @@
-import Link from "next/link";
+import PageNavLink from "@/app/page-nav-link";
 import { notFound, redirect } from "next/navigation";
 import { currentAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
@@ -18,7 +18,7 @@ export default async function GameCatalog({ params }: { params: Promise<{ slug: 
   )).rows;
   const owner = admin.role === "owner";
   return <main id="main" className="admin-page">
-    <div className="page-top"><Link href="/admin/catalog">← Semua game topup</Link></div>
+    <div className="page-nav"><PageNavLink href="/admin/catalog">Semua game topup</PageNavLink></div>
     <p className="eyebrow">Katalog topup</p><h1>{product.name}</h1>
     <div className="admin-product-status"><span className={product.active ? "admin-state is-on" : "admin-state"}>{product.active ? "Aktif" : "Nonaktif"}</span><p>Nominal tampil di toko saat game dan nominal sama-sama aktif.</p>
       {owner && <form action={toggleProduct}><input type="hidden" name="slug" value={slug} /><button className="button" type="submit">{product.active ? "Tutup game" : "Buka game"}</button></form>}

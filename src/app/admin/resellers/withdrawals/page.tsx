@@ -1,4 +1,4 @@
-import Link from "next/link";
+import PageNavLink from "@/app/page-nav-link";
 import { redirect } from "next/navigation";
 import { currentAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
@@ -13,7 +13,7 @@ export default async function WithdrawalsAdmin({ searchParams }: { searchParams:
   const settings = (await db().query<{ min_withdrawal_rp: string }>("SELECT min_withdrawal_rp FROM wallet_settings WHERE id=true")).rows[0];
   const withdrawals = (await db().query<{ id: string; email: string; amount_rp: string; destination_type: string; provider: string; account_name: string; account_number: string; status: string; created_at: Date }>(`SELECT w.id,u.email,w.amount_rp,w.destination_type,w.provider,w.account_name,w.account_number,w.status,w.created_at FROM reseller_withdrawals w JOIN users u ON u.id=w.reseller_id ORDER BY (w.status='pending') DESC,w.created_at DESC LIMIT 100`)).rows;
   return <main id="main" className="admin-page">
-    <p><Link href="/admin/resellers">← Kembali ke reseller</Link></p>
+    <div className="page-nav"><PageNavLink href="/admin/resellers">Kembali ke reseller</PageNavLink></div>
     <p className="eyebrow">Keuangan</p>
     <h1>Pencairan reseller</h1>
     {errorMessage && <p className="form-error" role="alert">{errorMessage}</p>}

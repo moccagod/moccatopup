@@ -1,4 +1,4 @@
-import Link from "next/link";
+import PageNavLink from "@/app/page-nav-link";
 import { redirect } from "next/navigation";
 import { currentAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
@@ -11,7 +11,7 @@ export default async function JokiServices() {
   const admin = await currentAdmin();
   if (!admin) redirect("/admin/login");
   const services = (await db().query<{ id: string; name: string; price_per_star_rp: string; minimum_stars: number; active: boolean }>("SELECT id,name,price_per_star_rp,minimum_stars,active FROM joki_services ORDER BY price_per_star_rp")).rows;
-  return <main id="main" className="admin-page"><div className="page-top"><Link href="/admin/joki">← Pesanan joki</Link></div><p className="eyebrow">Joki</p><h1>Layanan dan harga</h1>
+  return <main id="main" className="admin-page"><div className="page-nav"><PageNavLink href="/admin/joki">Pesanan joki</PageNavLink></div><p className="eyebrow">Joki</p><h1>Layanan dan harga</h1>
     <p className="muted">Atur harga per bintang, jumlah minimum, dan ketersediaan layanan.</p>
     {process.env.JOKI_BOOKING_ENABLED !== "true" && <div className="notice"><strong>Pemesanan publik ditutup</strong><p>Layanan baru dapat dibuka setelah kunci enkripsi dan kanal pembayaran siap.</p></div>}
     <div className="joki-admin-services">{services.map(service => <article className="joki-admin-service" key={service.id}><div className="admin-product-card-head"><h2>{service.name}</h2><span className={service.active ? "admin-state is-on" : "admin-state"}>{service.active ? "Aktif" : "Nonaktif"}</span></div>

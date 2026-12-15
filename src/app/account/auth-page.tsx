@@ -1,4 +1,5 @@
 import Link from "next/link";
+import PageNavLink from "@/app/page-nav-link";
 import Image from "next/image";
 import "./auth.css";
 import type { ReactNode } from "react";
@@ -27,6 +28,6 @@ export default function AuthPage({ mode, error, registered, reset }: Props) {
       {signup && <p className="auth-hint">Minimal 8 karakter. Kami akan mengirim tautan verifikasi ke email kamu.</p>}
       {!signup && <Link className="auth-forgot" href="/account?mode=forgot">Lupa kata sandi?</Link>}
       <button className="auth-submit" type="submit">{signup ? "Daftar" : "Masuk"}</button>
-    </form><Link className="auth-back" href="/">← &nbsp;Kembali ke toko</Link></div><div className="auth-card-foot">{signup ? <>Sudah punya akun? <Link href="/account?mode=login">Masuk</Link></> : <>Belum punya akun? <Link href="/account?mode=register">Daftar gratis</Link></>}</div></section><p className="auth-legal">© 2026 Mocca Topup · Data akun kamu tersimpan dengan aman.</p></div>
+    </form><div className="auth-back"><PageNavLink href="/">Kembali ke toko</PageNavLink></div></div><div className="auth-card-foot">{signup ? <>Sudah punya akun? <Link href="/account?mode=login">Masuk</Link></> : <>Belum punya akun? <Link href="/account?mode=register">Daftar gratis</Link></>}</div></section><p className="auth-legal">© 2026 Mocca Topup · Data akun kamu tersimpan dengan aman.</p></div>
   </main>;
 }
