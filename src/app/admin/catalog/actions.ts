@@ -1,5 +1,6 @@
 "use server";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { currentAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { gatewayReady } from "@/lib/payment-gateway";
@@ -20,6 +21,7 @@ function refreshCatalog(slug: string) {
   revalidatePath(`/admin/catalog/${slug}`);
   revalidatePath(`/topup/${slug}`);
   revalidatePath("/");
+  redirect(`/admin/catalog/${slug}?notice=catalog`);
 }
 
 export async function saveVariant(form: FormData) {

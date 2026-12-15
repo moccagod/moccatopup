@@ -41,7 +41,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ e
         </div>
       </section>
 
-      {variants.length === 0 ? <div className="notice" style={{ marginTop: "1.5rem" }}><strong>Topup belum dibuka.</strong><p className="muted">Nominal Mobile Legends belum tersedia. Periksa kembali nanti.</p></div> : <>{!checkoutOpen && <div className="notice" style={{ marginTop: "1.5rem" }}><strong>Pembayaran belum dibuka.</strong><p className="muted">Nominal dan harga dapat dilihat. Pemesanan belum tersedia.</p></div>}<CheckoutForm variants={variants} error={!!error} balanceError={error === "balance"} canUseWallet={!!user?.email_verified_at} requestKey={randomUUID()} checkoutOpen={checkoutOpen} gateway={onlineGateway()} onlineLabel={onlinePaymentLabel()} /></>}
+      {variants.length === 0 ? <div className="notice" style={{ marginTop: "1.5rem" }}><strong>Topup belum dibuka.</strong><p className="muted">Nominal Mobile Legends belum tersedia. Periksa kembali nanti.</p></div> : <>{!checkoutOpen && <div className="notice" style={{ marginTop: "1.5rem" }}><strong>Pembayaran belum dibuka.</strong><p className="muted">Nominal dan harga dapat dilihat. Pemesanan belum tersedia.</p></div>}<CheckoutForm variants={variants} error={error ?? ""} balanceError={error === "balance"} canUseWallet={!!user?.email_verified_at} requestKey={randomUUID()} checkoutOpen={checkoutOpen} gateway={onlineGateway()} onlineLabel={onlinePaymentLabel()} /></>}
     </main><SiteFooter /></>
   );
 }

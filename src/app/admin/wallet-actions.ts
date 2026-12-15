@@ -1,6 +1,7 @@
 "use server";
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { currentAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { creditWallet, debitWallet } from "@/lib/wallet";
@@ -21,6 +22,7 @@ export async function saveWalletLimits(form: FormData) {
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }
   revalidatePath("/admin");
+  redirect("/admin/wallet?notice=wallet");
 }
 
 export async function adjustWallet(form: FormData) {
@@ -46,6 +48,7 @@ export async function adjustWallet(form: FormData) {
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }
   revalidatePath("/admin");
+  redirect("/admin/wallet?notice=wallet");
 }
 
 export async function refundFailedWalletOrder(form: FormData) {
@@ -73,4 +76,5 @@ export async function refundFailedWalletOrder(form: FormData) {
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }
   revalidatePath("/admin");
+  redirect("/admin/wallet?notice=wallet");
 }

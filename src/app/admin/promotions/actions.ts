@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { currentAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 
@@ -26,6 +27,7 @@ export async function saveBanner(form: FormData) {
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }
   revalidatePath("/"); revalidatePath("/admin/promotions");
+  redirect("/admin/promotions?notice=banner");
 }
 
 function wibDate(value: string, nextDay: boolean) {
@@ -56,4 +58,5 @@ export async function savePromotion(form: FormData) {
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }
   revalidatePath("/"); revalidatePath("/admin/promotions");
+  redirect("/admin/promotions?notice=announcement");
 }

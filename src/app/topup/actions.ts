@@ -67,7 +67,7 @@ export async function createOrder(form: FormData) {
     await client.query(`INSERT INTO order_events(order_id,source,event) VALUES($1,'storefront','created')`,[id]);
     await client.query("COMMIT");
     }
-  } catch (error) { await client.query("ROLLBACK"); if (error instanceof Error && error.message === "INSUFFICIENT_WALLET_BALANCE") redirect(`${returnPath}?error=balance`); if (error instanceof Error && ["INVALID_CODE","PROMO_ACCOUNT_REQUIRED","PROMO_NOT_NEW_USER","PROMO_QUOTA","PROMO_USER_LIMIT","MARGIN_GUARD"].includes(error.message)) redirect(`${returnPath}?error=promo`); throw error; } finally { client.release(); }
+  } catch (error) { await client.query("ROLLBACK"); if (error instanceof Error && error.message === "INSUFFICIENT_WALLET_BALANCE") redirect(`${returnPath}?error=balance`); if (error instanceof Error && error.message === "SELF_REFERRAL") redirect(`${returnPath}?error=referral`); if (error instanceof Error && ["INVALID_CODE","PROMO_ACCOUNT_REQUIRED","PROMO_NOT_NEW_USER","PROMO_QUOTA","PROMO_USER_LIMIT","MARGIN_GUARD"].includes(error.message)) redirect(`${returnPath}?error=promo`); throw error; } finally { client.release(); }
   if (existingOrder) redirect(`/order/${existingOrder}`);
   await notifyAdminNewOrder({ kind: "Topup", number, item: `${variant.product_name} ${variant.name}`, amount: chargedPrice, paid: paymentMethod === "moccash" });
   if (paymentMethod === "moccash") redirect(`/order/${number}`);

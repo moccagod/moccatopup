@@ -1,4 +1,5 @@
 "use server";
+import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { currentAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
@@ -32,4 +33,5 @@ export async function saveCode(form: FormData) {
     await client.query("COMMIT");
   } catch (error) { await client.query("ROLLBACK"); throw error; } finally { client.release(); }
   revalidatePath("/admin/codes");
+  redirect("/admin/codes?notice=promo");
 }

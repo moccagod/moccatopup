@@ -1,6 +1,7 @@
 "use server";
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { currentAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { creditWallet } from "@/lib/wallet";
@@ -15,6 +16,7 @@ export async function saveWithdrawalMinimum(form: FormData) {
   await db().query("INSERT INTO admin_audit_log(admin_id,action,entity_type,entity_id,details) VALUES($1,'withdrawal_minimum_updated','wallet_settings','global',$2)", [admin.id, { amount }]);
   revalidatePath("/admin/resellers");
   revalidatePath("/admin/resellers/withdrawals");
+  redirect("/admin/resellers/withdrawals?notice=wallet");
 }
 
 export async function inviteReseller(form: FormData) {
@@ -27,6 +29,7 @@ export async function inviteReseller(form: FormData) {
   await db().query("INSERT INTO resellers(user_id,code) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET active=true", [result.rows[0].id, code]);
   await db().query("INSERT INTO admin_audit_log(admin_id,action,entity_type,entity_id) VALUES($1,'reseller_invited','user',$2)", [admin.id, result.rows[0].id]);
   revalidatePath("/admin/resellers");
+  redirect("/admin/resellers?notice=reseller_added");
 }
 
 export async function toggleReseller(form: FormData) {
@@ -37,6 +40,7 @@ export async function toggleReseller(form: FormData) {
   if (!result.rows[0]) throw new Error("Reseller tidak ditemukan");
   await db().query("INSERT INTO admin_audit_log(admin_id,action,entity_type,entity_id,details) VALUES($1,'reseller_toggled','user',$2,$3)", [admin.id,id,{ active: result.rows[0].active }]);
   revalidatePath("/admin/resellers");
+  redirect("/admin/resellers?notice=reseller");
 }
 
 export async function removeReseller(form: FormData) {
@@ -47,6 +51,7 @@ export async function removeReseller(form: FormData) {
   if (!result.rowCount) throw new Error("Reseller tidak aktif atau tidak ditemukan");
   await db().query("INSERT INTO admin_audit_log(admin_id,action,entity_type,entity_id) VALUES($1,'reseller_removed','user',$2)", [admin.id,id]);
   revalidatePath("/admin/resellers");
+  redirect("/admin/resellers?notice=reseller_removed");
 }
 
 export async function saveResellerRule(form: FormData) {
@@ -54,11 +59,13 @@ export async function saveResellerRule(form: FormData) {
   const resellerId = String(form.get("reseller_id") ?? "");
   const productId = String(form.get("product_id") ?? "");
   const discount = Number(form.get("discount"));
+  const discountType = String(form.get("discount_type") ?? "fixed");
   const commission = Number(form.get("commission"));
   const type = String(form.get("commission_type") ?? "fixed");
-  if (!Number.isSafeInteger(discount) || discount < 0 || discount > 10000000 || !Number.isSafeInteger(commission) || commission < 0 || (type === "percent" ? commission > 100 : commission > 10000000) || !["fixed","percent"].includes(type)) throw new Error("Nominal tidak valid");
-  await db().query(`INSERT INTO reseller_game_rules(reseller_id,product_id,purchase_margin_rp,referral_discount_rp,commission_rp,commission_percent) VALUES($1,$2,0,$3,$4,$5) ON CONFLICT(reseller_id,product_id) DO UPDATE SET referral_discount_rp=$3,commission_rp=$4,commission_percent=$5`, [resellerId,productId,discount,type === "fixed" ? commission : 0,type === "percent" ? commission : 0]);
+  if (!Number.isSafeInteger(discount) || discount < 0 || (discountType === "percent" ? discount > 100 : discount > 10000000) || !["fixed","percent"].includes(discountType) || !Number.isSafeInteger(commission) || commission < 0 || (type === "percent" ? commission > 100 : commission > 10000000) || !["fixed","percent"].includes(type)) throw new Error("Nominal tidak valid");
+  await db().query(`INSERT INTO reseller_game_rules(reseller_id,product_id,purchase_margin_rp,referral_discount_rp,referral_discount_percent,commission_rp,commission_percent) VALUES($1,$2,0,$3,$4,$5,$6) ON CONFLICT(reseller_id,product_id) DO UPDATE SET referral_discount_rp=$3,referral_discount_percent=$4,commission_rp=$5,commission_percent=$6`, [resellerId,productId,discountType === "fixed" ? discount : 0,discountType === "percent" ? discount : 0,type === "fixed" ? commission : 0,type === "percent" ? commission : 0]);
   revalidatePath(`/admin/resellers/${resellerId}`);
+  redirect(`/admin/resellers/${resellerId}?notice=rule`);
 }
 
 export async function handleWithdrawal(form: FormData) {
@@ -82,4 +89,5 @@ export async function handleWithdrawal(form: FormData) {
   finally { client.release(); }
   revalidatePath("/admin/resellers");
   revalidatePath("/admin/resellers/withdrawals");
+  redirect("/admin/resellers/withdrawals?notice=withdrawal");
 }

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { currentAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { decryptJokiCredentials } from "@/lib/joki-credentials";
@@ -27,6 +28,7 @@ export async function saveJokiService(form: FormData) {
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }
   revalidatePath("/admin/joki/services"); revalidatePath("/joki");
+  redirect("/admin/joki/services?notice=joki");
 }
 
 export async function toggleJokiService(form: FormData) {
@@ -47,6 +49,7 @@ export async function toggleJokiService(form: FormData) {
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }
   revalidatePath("/admin/joki/services"); revalidatePath("/joki");
+  redirect("/admin/joki/services?notice=joki");
 }
 
 export async function updateJokiRequest(form: FormData) {
@@ -72,6 +75,7 @@ export async function updateJokiRequest(form: FormData) {
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }
   revalidatePath("/admin/joki"); revalidatePath(`/admin/joki/${id}`);
+  redirect(`/admin/joki/${id}?notice=joki`);
 }
 
 export type RevealState = { loginIdentifier: string; password: string; error: string };

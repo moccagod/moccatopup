@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { currentAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 
@@ -21,4 +22,5 @@ export async function addOrderNote(form: FormData) {
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }
   revalidatePath(`/admin/orders/${number}`);
+  redirect(`/admin/orders/${number}?notice=order`);
 }

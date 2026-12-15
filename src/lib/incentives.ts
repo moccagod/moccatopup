@@ -28,10 +28,12 @@ export async function priceIncentive(client: PoolClient, input: { code: string; 
     const total = input.listPrice - discount;
     return { total, discount, commission: 0, promoId: p.id, resellerId: null };
   }
-  const reseller = await client.query<{ user_id: string; referral_discount_rp: string; commission_rp: string; commission_percent: number }>(`SELECT r.user_id,g.referral_discount_rp,g.commission_rp,g.commission_percent FROM resellers r JOIN reseller_game_rules g ON g.reseller_id=r.user_id WHERE r.code=$1 AND r.active AND g.product_id=$2`, [code, input.productId]);
+  const reseller = await client.query<{ user_id: string; referral_discount_rp: string; referral_discount_percent: number; commission_rp: string; commission_percent: number }>(`SELECT r.user_id,g.referral_discount_rp,g.referral_discount_percent,g.commission_rp,g.commission_percent FROM resellers r JOIN reseller_game_rules g ON g.reseller_id=r.user_id WHERE r.code=$1 AND r.active AND g.product_id=$2`, [code, input.productId]);
   const r = reseller.rows[0];
-  if (!r || r.user_id === input.userId) throw new Error("INVALID_CODE");
-  const discount = Math.min(Number(r.referral_discount_rp), input.listPrice - 1);
+  if (!r) throw new Error("INVALID_CODE");
+  if (r.user_id === input.userId) throw new Error("SELF_REFERRAL");
+  const rawDiscount = r.referral_discount_percent > 0 ? Math.floor(input.listPrice * r.referral_discount_percent / 100) : Number(r.referral_discount_rp);
+  const discount = Math.min(rawDiscount, input.listPrice - 1);
   const total = input.listPrice - discount;
   const commission = r.commission_percent > 0 ? Math.floor(total * r.commission_percent / 100) : Number(r.commission_rp);
   return { total, discount, commission, promoId: null, resellerId: r.user_id };

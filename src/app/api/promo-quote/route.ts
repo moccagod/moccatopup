@@ -16,6 +16,6 @@ export async function POST(request: NextRequest) {
     const result = await priceIncentive(client, { code: body.code, variantId: variant.id, productId: variant.product_id, basePrice: Number(variant.base_price_rp), listPrice: sellPrice(variant), userId: user?.id ?? null, accountVerified: !!user?.email_verified_at, paymentMethod: "quote" });
     await client.query("ROLLBACK");
     return NextResponse.json({ total: result.total, discount: result.discount });
-  } catch { await client.query("ROLLBACK"); return NextResponse.json({ error: "Kode tidak berlaku untuk pilihan ini" }, { status: 400 }); }
+  } catch (error) { await client.query("ROLLBACK"); return NextResponse.json({ error: error instanceof Error && error.message === "SELF_REFERRAL" ? "Kode referral milik akun sendiri tidak dapat digunakan." : error instanceof Error && error.message === "PROMO_QUOTA" ? "Kuota kode promo sudah habis." : "Kode tidak berlaku untuk pilihan ini." }, { status: 400 }); }
   finally { client.release(); }
 }

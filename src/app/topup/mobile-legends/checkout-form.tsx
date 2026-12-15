@@ -10,7 +10,7 @@ import MocCashMark from "@/app/moccash-mark";
 type Choice = { id: string; name: string; price: number; kind: "diamond" | "pass" };
 const rupiah = (value: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
 
-export default function CheckoutForm({ variants, error, balanceError, canUseWallet, requestKey, checkoutOpen, game = "mobile-legends", gateway = "midtrans", onlineLabel = "QRIS, E-Wallet, Virtual Account" }: { variants: Choice[]; error: boolean; balanceError: boolean; canUseWallet: boolean; requestKey: string; checkoutOpen: boolean; game?: "mobile-legends" | "free-fire" | "magic-chess-go-go" | "valorant-point"; gateway?: "midtrans" | "doku"; onlineLabel?: string }) {
+export default function CheckoutForm({ variants, error, balanceError, canUseWallet, requestKey, checkoutOpen, game = "mobile-legends", gateway = "midtrans", onlineLabel = "QRIS, E-Wallet, Virtual Account" }: { variants: Choice[]; error: string; balanceError: boolean; canUseWallet: boolean; requestKey: string; checkoutOpen: boolean; game?: "mobile-legends" | "free-fire" | "magic-chess-go-go" | "valorant-point"; gateway?: "midtrans" | "doku"; onlineLabel?: string }) {
   const isFreeFire = game === "free-fire";
   const isValorant = game === "valorant-point";
   const gameName = isValorant ? "Valorant Point" : isFreeFire ? "Free Fire" : game === "magic-chess-go-go" ? "Magic Chess: Go Go" : "Mobile Legends";
@@ -39,7 +39,7 @@ export default function CheckoutForm({ variants, error, balanceError, canUseWall
     <input type="hidden" name="request_key" value={requestKey} />
     <input type="hidden" name="promo_code" value={promoCode} />
     <div className="tp-steps">
-      {error && <p className="form-error" role="alert">{balanceError ? `Saldo MocCash belum cukup. Isi saldo atau pilih ${onlineLabel}.` : "Data atau harga berubah. Periksa kembali pilihan dan ID game."}</p>}
+      {error && <p className="form-error" role="alert">{balanceError ? `Saldo MocCash belum cukup. Isi saldo atau pilih ${onlineLabel}.` : error === "referral" ? "Kode referral milik akun sendiri tidak dapat digunakan." : error === "promo" ? "Kode promo tidak berlaku atau kuotanya habis. Periksa kembali kode dan pilihan nominal." : "Data atau harga berubah. Periksa kembali pilihan dan ID game."}</p>}
 
       <section className="tp-step" aria-labelledby="step-account">
         <div className="tp-step-head">
