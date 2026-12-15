@@ -74,13 +74,15 @@ export async function handleWithdrawal(form: FormData) {
   const decision = String(form.get("decision") ?? "");
   const reference = String(form.get("reference") ?? "").trim();
   const note = String(form.get("note") ?? "").trim();
-  if (!/^[a-f0-9-]{36}$/i.test(id) || !["paid","rejected"].includes(decision) || (decision === "paid" && reference.length < 3) || reference.length > 120 || note.length > 500) throw new Error("Data tidak valid");
+  if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id) || !["paid", "rejected"].includes(decision) || reference.length > 120 || note.length > 500) {
+    redirect("/admin/resellers/withdrawals?error=invalid");
+  }
   const client = await db().connect();
   try {
     await client.query("BEGIN");
     const result = await client.query<{ reseller_id: string; amount_rp: string; status: string }>("SELECT reseller_id,amount_rp,status FROM reseller_withdrawals WHERE id=$1 FOR UPDATE", [id]);
     const row = result.rows[0];
-    if (!row || row.status !== "pending") throw new Error("Pengajuan sudah diproses");
+    if (!row || row.status !== "pending") redirect("/admin/resellers/withdrawals?error=unavailable");
     if (decision === "rejected") await creditWallet(client, row.reseller_id, Number(row.amount_rp), `withdrawal-refund:${id}`, "withdrawal_refund", note || "Pengajuan pencairan ditolak", admin.id);
     await client.query("UPDATE reseller_withdrawals SET status=$2,transfer_reference=$3,admin_note=$4,handled_by=$5,handled_at=now() WHERE id=$1", [id, decision, reference || null, note || null, admin.id]);
     await client.query("INSERT INTO admin_audit_log(admin_id,action,entity_type,entity_id,details) VALUES($1,$2,'reseller_withdrawal',$3,$4)", [admin.id, `withdrawal_${decision}`, id, { reference, note }]);
