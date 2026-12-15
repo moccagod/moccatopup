@@ -14,6 +14,7 @@ export async function saveWithdrawalMinimum(form: FormData) {
   await db().query("UPDATE wallet_settings SET min_withdrawal_rp=$1,updated_at=now() WHERE id=true", [amount]);
   await db().query("INSERT INTO admin_audit_log(admin_id,action,entity_type,entity_id,details) VALUES($1,'withdrawal_minimum_updated','wallet_settings','global',$2)", [admin.id, { amount }]);
   revalidatePath("/admin/resellers");
+  revalidatePath("/admin/resellers/withdrawals");
 }
 
 export async function inviteReseller(form: FormData) {
@@ -38,15 +39,26 @@ export async function toggleReseller(form: FormData) {
   revalidatePath("/admin/resellers");
 }
 
+export async function removeReseller(form: FormData) {
+  const admin = await owner();
+  const id = String(form.get("id") ?? "");
+  if (!/^[a-f0-9-]{36}$/i.test(id)) throw new Error("Reseller tidak valid");
+  const result = await db().query("UPDATE resellers SET active=false WHERE user_id=$1 AND active RETURNING user_id", [id]);
+  if (!result.rowCount) throw new Error("Reseller tidak aktif atau tidak ditemukan");
+  await db().query("INSERT INTO admin_audit_log(admin_id,action,entity_type,entity_id) VALUES($1,'reseller_removed','user',$2)", [admin.id,id]);
+  revalidatePath("/admin/resellers");
+}
+
 export async function saveResellerRule(form: FormData) {
   await owner();
   const resellerId = String(form.get("reseller_id") ?? "");
   const productId = String(form.get("product_id") ?? "");
   const discount = Number(form.get("discount"));
   const commission = Number(form.get("commission"));
-  if (![discount, commission].every(value => Number.isSafeInteger(value) && value >= 0 && value <= 10000000)) throw new Error("Nominal tidak valid");
-  await db().query(`INSERT INTO reseller_game_rules(reseller_id,product_id,purchase_margin_rp,referral_discount_rp,commission_rp) VALUES($1,$2,0,$3,$4) ON CONFLICT(reseller_id,product_id) DO UPDATE SET referral_discount_rp=$3,commission_rp=$4`, [resellerId,productId,discount,commission]);
-  revalidatePath("/admin/resellers");
+  const type = String(form.get("commission_type") ?? "fixed");
+  if (!Number.isSafeInteger(discount) || discount < 0 || discount > 10000000 || !Number.isSafeInteger(commission) || commission < 0 || (type === "percent" ? commission > 100 : commission > 10000000) || !["fixed","percent"].includes(type)) throw new Error("Nominal tidak valid");
+  await db().query(`INSERT INTO reseller_game_rules(reseller_id,product_id,purchase_margin_rp,referral_discount_rp,commission_rp,commission_percent) VALUES($1,$2,0,$3,$4,$5) ON CONFLICT(reseller_id,product_id) DO UPDATE SET referral_discount_rp=$3,commission_rp=$4,commission_percent=$5`, [resellerId,productId,discount,type === "fixed" ? commission : 0,type === "percent" ? commission : 0]);
+  revalidatePath(`/admin/resellers/${resellerId}`);
 }
 
 export async function handleWithdrawal(form: FormData) {
@@ -69,4 +81,5 @@ export async function handleWithdrawal(form: FormData) {
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }
   revalidatePath("/admin/resellers");
+  revalidatePath("/admin/resellers/withdrawals");
 }

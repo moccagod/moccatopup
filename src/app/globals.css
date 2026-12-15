@@ -578,6 +578,30 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 .admin-promo-list article{padding:1rem;border:1px solid var(--line);border-radius:8px}
 .admin-promo-list h3{margin:0}
 .admin-promo-list .admin-form{margin-top:1rem}
+.admin-inline-action{margin-top:.7rem;border:2px solid var(--blue-dark);border-radius:8px;background:var(--white);padding:.5rem .9rem;color:var(--blue-dark);font:inherit;font-weight:800;cursor:pointer}
+.admin-inline-action:hover{background:var(--focus)}
+.admin-modal{width:min(640px,calc(100% - 2rem));max-height:min(88vh,900px);padding:0;border:2px solid var(--blue-dark);border-radius:16px;background:var(--white);color:var(--ink);box-shadow:var(--comic-shadow);overflow:auto}
+.admin-modal::backdrop{background:rgba(9,27,49,.68)}
+.admin-modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;padding:1.25rem 1.5rem;background:var(--focus);border-bottom:2px solid var(--blue-dark)}
+.admin-modal-head h2{margin:.2rem 0 0}.admin-modal-head .eyebrow{margin:0}
+.admin-modal-close{border:0;background:transparent;color:var(--blue-dark);font-size:1.8rem;line-height:1;cursor:pointer}
+.admin-modal-form{display:grid;gap:1rem;padding:1.5rem}.admin-modal-form label{display:grid;gap:.35rem;font-weight:700}
+.admin-modal-form :is(input:not([type="checkbox"]),select){width:100%;min-height:44px;border:2px solid var(--blue-dark);border-radius:8px;padding:.6rem;background:var(--white);font:inherit}
+.admin-modal-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.admin-toggle-row{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.85rem 0;border-top:1px solid var(--line)}
+.admin-toggle-row strong,.admin-toggle-row small{display:block}.admin-toggle-row small{margin-top:.2rem;color:var(--muted);font-weight:400}
+.admin-switch{position:relative;display:block!important;width:52px;height:30px;flex:none;cursor:pointer}.admin-switch input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.admin-switch span{position:absolute;inset:0;border:2px solid var(--blue-dark);border-radius:999px;background:var(--line);transition:background .2s}
+.admin-switch span::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--white);box-shadow:0 1px 3px #0005;transition:transform .2s}
+.admin-switch input:checked+span{background:var(--blue-dark)}.admin-switch input:checked+span::after{transform:translateX(22px)}
+.admin-switch input:focus-visible+span{outline:3px solid var(--focus);outline-offset:3px}
+.admin-modal-actions{display:flex;justify-content:flex-end;gap:.7rem;border-top:1px solid var(--line);padding-top:1rem}.admin-modal-actions button{min-height:44px;padding:.6rem 1rem;cursor:pointer}
+.admin-list-head{display:flex;align-items:flex-end;justify-content:space-between;gap:1rem}.admin-list-head h1{margin-bottom:.25rem}.admin-list-actions{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}.admin-list-actions form{margin:0}
+.admin-rule-list{display:grid;gap:1rem}.admin-rule-list article{border-top:1px solid var(--line);padding-top:1rem}.admin-rule-list h3{margin:0}
+.reseller-overview{display:grid;grid-template-columns:1fr 1fr;gap:1.25rem}.reseller-overview>div+div{border-left:1px solid var(--line);padding-left:1.25rem}.reseller-overview .account-balance{display:block;margin:.35rem 0}.reseller-code{display:block;margin:.35rem 0;color:var(--blue-dark);font-size:clamp(1.4rem,4vw,2rem);overflow-wrap:anywhere}
+.reseller-form{display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:end;margin-top:1.25rem}.reseller-form label{display:grid;gap:.4rem;font-weight:700}.reseller-form :is(input,select){width:100%;min-height:46px;border:2px solid var(--blue-dark);border-radius:8px;padding:.65rem;background:var(--white);font:inherit}.reseller-form-submit{grid-column:1/-1}.reseller-form :is(input,select,button):focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media(max-width:600px){.reseller-overview,.reseller-form{grid-template-columns:1fr}.reseller-overview>div+div{border-left:0;border-top:1px solid var(--line);padding-left:0;padding-top:1rem}}
+@media(max-width:560px){.admin-modal-row{grid-template-columns:1fr}.admin-modal-form{padding:1rem}.admin-modal-head{padding:1rem}}
 .joki-credentials{margin-top:1rem;padding:1rem;border:2px solid var(--blue-dark);border-radius:8px;background:var(--cream)}
 .joki-credentials span{overflow-wrap:anywhere}
 @media(max-width:900px){.joki-layout,.admin-detail-grid{grid-template-columns:1fr}.joki-layout .tp-summary{position:static}.joki-admin-services{grid-template-columns:1fr}}
