@@ -8,12 +8,23 @@ const messages: Record<string, string> = {
 
 export default function ActionNotice() {
   const [message, setMessage] = useState("");
+  const [isError, setIsError] = useState(false);
   const pathname = usePathname();
   const search = useSearchParams();
   useEffect(() => {
     const url = new URL(window.location.href);
+    if (pathname === "/account/reseller" && url.searchParams.has("error")) {
+      const error = url.searchParams.get("error");
+      setIsError(true);
+      setMessage(error === "balance" ? "Saldo MocCash tidak cukup untuk nominal pencairan." : error === "code" ? "Kode referral tidak valid atau sudah dipakai." : "Periksa kembali data pencairan.");
+      url.searchParams.delete("error");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      const timer = window.setTimeout(() => setMessage(""), 5500);
+      return () => window.clearTimeout(timer);
+    }
     const key = url.searchParams.get("notice") || (url.searchParams.has("profile") ? "profile" : "") || (url.searchParams.has("code_saved") ? "code" : "") || (url.searchParams.has("submitted") ? "submitted" : "") || (url.searchParams.has("reset") ? "reset" : "") || (url.searchParams.has("verified") ? "verified" : "") || (url.searchParams.has("registered") ? "registered" : "");
     if (!messages[key]) return;
+    setIsError(false);
     setMessage(messages[key]);
     url.searchParams.delete("notice"); url.searchParams.delete("profile"); url.searchParams.delete("code_saved"); url.searchParams.delete("submitted"); url.searchParams.delete("reset"); url.searchParams.delete("verified"); url.searchParams.delete("registered");
     window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
@@ -21,5 +32,5 @@ export default function ActionNotice() {
     return () => window.clearTimeout(timer);
   }, [pathname, search]);
   if (!message) return null;
-  return <div className="action-notice" role="status"><span className="action-notice-mark" aria-hidden="true">✓</span><div><strong>Berhasil</strong><p>{message}</p></div><button type="button" onClick={() => setMessage("")} aria-label="Tutup notifikasi">×</button></div>;
+  return <div className={`action-notice${isError ? " action-notice-error" : ""}`} role={isError ? "alert" : "status"}><span className="action-notice-mark" aria-hidden="true">{isError ? "!" : "✓"}</span><div><strong>{isError ? "Pengajuan belum berhasil" : "Berhasil"}</strong><p>{message}</p></div><button type="button" onClick={() => setMessage("")} aria-label="Tutup notifikasi">×</button></div>;
 }
