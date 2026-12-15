@@ -235,6 +235,9 @@ html{scroll-behavior:auto}
 .admin-wallet-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;align-items:end;margin:1rem 0 2rem}
 .admin-wallet-form label{display:grid;gap:.35rem;font-weight:700}
 .admin-wallet-form input{width:100%;min-height:44px;border:2px solid var(--blue-dark);border-radius:5px;padding:.6rem}
+.admin-wallet-form select{width:100%;min-height:44px;border:2px solid var(--blue-dark);border-radius:5px;padding:.6rem;background:var(--white);font:inherit}
+.admin-wallet-form input[type="checkbox"]{width:auto;min-height:0;accent-color:var(--blue-dark)}
+.admin-wallet-form :is(input,select,button):focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .account-settings{display:grid;gap:.5rem;max-width:420px;margin-block:1rem 2rem}
 .account-settings label{font-weight:700}
 .account-settings input{min-height:44px;border:2px solid var(--blue-dark);border-radius:5px;padding:.6rem}

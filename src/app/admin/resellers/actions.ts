@@ -1,4 +1,5 @@
 "use server";
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { currentAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
@@ -18,13 +19,11 @@ export async function saveWithdrawalMinimum(form: FormData) {
 export async function inviteReseller(form: FormData) {
   const admin = await owner();
   const email = String(form.get("email") ?? "").trim().toLowerCase();
-  const code = String(form.get("code") ?? "").trim().toUpperCase();
-  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || !/^[A-Z0-9_-]{3,32}$/.test(code)) throw new Error("Data tidak valid");
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw new Error("Data tidak valid");
   const result = await db().query<{ id: string }>("SELECT id FROM users WHERE email=$1 AND email_verified_at IS NOT NULL", [email]);
   if (!result.rows[0]) throw new Error("Akun terverifikasi tidak ditemukan");
-  const duplicate = await db().query("SELECT 1 FROM promo_codes WHERE code=$1", [code]);
-  if (duplicate.rowCount) throw new Error("Kode sudah dipakai promo");
-  await db().query("INSERT INTO resellers(user_id,code) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET code=EXCLUDED.code,active=true", [result.rows[0].id, code]);
+  const code = `RS-${randomBytes(6).toString("hex").toUpperCase()}`;
+  await db().query("INSERT INTO resellers(user_id,code) VALUES($1,$2) ON CONFLICT(user_id) DO UPDATE SET active=true", [result.rows[0].id, code]);
   await db().query("INSERT INTO admin_audit_log(admin_id,action,entity_type,entity_id) VALUES($1,'reseller_invited','user',$2)", [admin.id, result.rows[0].id]);
   revalidatePath("/admin/resellers");
 }
@@ -43,11 +42,10 @@ export async function saveResellerRule(form: FormData) {
   await owner();
   const resellerId = String(form.get("reseller_id") ?? "");
   const productId = String(form.get("product_id") ?? "");
-  const margin = Number(form.get("margin"));
   const discount = Number(form.get("discount"));
   const commission = Number(form.get("commission"));
-  if (![margin, discount, commission].every(value => Number.isSafeInteger(value) && value >= 0 && value <= 10000000)) throw new Error("Nominal tidak valid");
-  await db().query(`INSERT INTO reseller_game_rules(reseller_id,product_id,purchase_margin_rp,referral_discount_rp,commission_rp) VALUES($1,$2,$3,$4,$5) ON CONFLICT(reseller_id,product_id) DO UPDATE SET purchase_margin_rp=$3,referral_discount_rp=$4,commission_rp=$5`, [resellerId,productId,margin,discount,commission]);
+  if (![discount, commission].every(value => Number.isSafeInteger(value) && value >= 0 && value <= 10000000)) throw new Error("Nominal tidak valid");
+  await db().query(`INSERT INTO reseller_game_rules(reseller_id,product_id,purchase_margin_rp,referral_discount_rp,commission_rp) VALUES($1,$2,0,$3,$4) ON CONFLICT(reseller_id,product_id) DO UPDATE SET referral_discount_rp=$3,commission_rp=$4`, [resellerId,productId,discount,commission]);
   revalidatePath("/admin/resellers");
 }
 

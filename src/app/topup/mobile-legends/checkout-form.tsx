@@ -144,8 +144,7 @@ export default function CheckoutForm({ variants, error, balanceError, canUseWall
           {quote && quote.discount > 0 && <div><dt>Potongan</dt><dd>-{rupiah(quote.discount)}</dd></div>}
           <div className="tp-summary-total"><dt>Total bayar</dt><dd aria-live="polite">{rupiah(quote?.error ? current.price : quote?.total ?? current.price)}</dd></div>
         </dl>
-        <label htmlFor="promo-code">Kode promo atau referral</label>
-        <div className="tp-fields"><input id="promo-code" value={promoCode} maxLength={32} autoComplete="off" onChange={event => { setPromoCode(event.target.value.toUpperCase()); setQuote(null); }} placeholder="Masukkan kode" /><button type="button" onClick={() => checkCode(promoCode, selected)}>Cek kode</button></div>
+        <div className="tp-promo"><label htmlFor="promo-code">Kode promo atau referral</label><div className="tp-promo-entry"><input id="promo-code" value={promoCode} maxLength={32} autoComplete="off" onChange={event => { setPromoCode(event.target.value.toUpperCase()); setQuote(null); }} placeholder="Masukkan kode" /><button type="button" onClick={() => checkCode(promoCode, selected)}>Terapkan</button></div>{quote && !quote.error && promoCode && <small role="status">Kode berlaku. Potongan sudah dihitung di atas.</small>}</div>
         {quote?.error && <p className="form-error" role="alert">{quote.error}</p>}
         <button className="tp-buy" type="submit" disabled={!checkoutOpen}>{checkoutOpen ? "Lanjutkan pembayaran" : "Pembayaran belum dibuka"}</button>
         <p className="tp-summary-note">Periksa ID game dan total sebelum melanjutkan ke pembayaran.</p>

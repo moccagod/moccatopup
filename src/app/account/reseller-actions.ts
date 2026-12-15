@@ -5,6 +5,21 @@ import { db } from "@/lib/db";
 import { currentUser } from "@/lib/user-account";
 import { debitWallet } from "@/lib/wallet";
 
+export async function saveReferralCode(form: FormData) {
+  const user = await currentUser();
+  if (!user?.email_verified_at) redirect("/account?mode=login");
+  const code = String(form.get("code") ?? "").trim().toUpperCase();
+  if (!/^[A-Z0-9_-]{3,32}$/.test(code)) redirect("/account/reseller?error=code");
+  const duplicate = await db().query("SELECT 1 FROM promo_codes WHERE code=$1", [code]);
+  if (duplicate.rowCount) redirect("/account/reseller?error=code");
+  try {
+    const updated = await db().query("UPDATE resellers SET code=$2 WHERE user_id=$1 AND active RETURNING user_id", [user.id, code]);
+    if (!updated.rowCount) redirect("/account/reseller?error=code");
+  } catch { redirect("/account/reseller?error=code"); }
+  revalidatePath("/account/reseller");
+  redirect("/account/reseller?code_saved=1");
+}
+
 export async function requestWithdrawal(form: FormData) {
   const user = await currentUser();
   if (!user?.email_verified_at) redirect("/account?mode=login");

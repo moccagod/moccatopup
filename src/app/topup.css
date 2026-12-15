@@ -108,6 +108,14 @@
 .tp-buy:active{transform:translate(1px,1px);box-shadow:none}
 .tp-buy:disabled{opacity:.7;cursor:not-allowed;transform:none;box-shadow:var(--pop-sm)}
 .tp-summary-note{margin:0;font-size:.78rem;line-height:1.55;color:var(--muted)}
+.tp-promo{display:grid;gap:.45rem;padding:.85rem;border:1px solid var(--line);border-radius:12px;background:var(--cream)}
+.tp-promo label{font-size:.85rem;font-weight:800;color:var(--blue-dark)}
+.tp-promo-entry{display:flex;gap:.5rem;min-width:0}
+.tp-promo-entry input{min-width:0;flex:1;border:2px solid var(--blue-dark);border-radius:8px;padding:.65rem;background:var(--white);font:inherit;text-transform:uppercase}
+.tp-promo-entry button{flex:none;border:2px solid var(--blue-dark);border-radius:8px;background:var(--focus);padding:.55rem .8rem;font:inherit;font-weight:800;cursor:pointer}
+.tp-promo-entry button:hover{background:var(--white)}
+.tp-promo-entry input:focus-visible,.tp-promo-entry button:focus-visible{outline:3px solid var(--blue-dark);outline-offset:2px}
+.tp-promo small{color:var(--muted);line-height:1.4}
 
 @media(max-width:960px){
 .tp-layout{grid-template-columns:1fr}
