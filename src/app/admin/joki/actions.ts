@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { currentAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { decryptJokiCredentials } from "@/lib/joki-credentials";
+import { gatewayReady } from "@/lib/payment-gateway";
 
 const validId = (value: string) => /^[a-f0-9-]{36}$/i.test(value);
 const statuses = ["new", "contacted", "quoted", "in_progress", "completed", "cancelled"];
@@ -25,7 +26,7 @@ export async function saveJokiService(form: FormData) {
     await client.query("COMMIT");
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }
-  revalidatePath("/admin/joki"); revalidatePath("/joki");
+  revalidatePath("/admin/joki/services"); revalidatePath("/joki");
 }
 
 export async function toggleJokiService(form: FormData) {
@@ -38,14 +39,14 @@ export async function toggleJokiService(form: FormData) {
     await client.query("BEGIN");
     const current = await client.query<{ active: boolean }>("SELECT active FROM joki_services WHERE id=$1 FOR UPDATE", [id]);
     if (!current.rows[0]) throw new Error("Layanan tidak ditemukan");
-    if (!current.rows[0].active && (process.env.JOKI_BOOKING_ENABLED !== "true" || !/^[a-f0-9]{64}$/i.test(process.env.JOKI_CREDENTIALS_KEY ?? "") || !process.env.MIDTRANS_SERVER_KEY || !process.env.MIDTRANS_SIGNATURE_KEY)) throw new Error("Pemesanan joki belum siap di server");
+    if (!current.rows[0].active && (process.env.JOKI_BOOKING_ENABLED !== "true" || !/^[a-f0-9]{64}$/i.test(process.env.JOKI_CREDENTIALS_KEY ?? "") || !gatewayReady())) throw new Error("Pemesanan joki belum siap di server");
     const service = await client.query<{ active: boolean }>("UPDATE joki_services SET active=NOT active,updated_at=now() WHERE id=$1 RETURNING active", [id]);
     if (!service.rows[0]) throw new Error("Layanan tidak ditemukan");
     await client.query("INSERT INTO admin_audit_log(admin_id,action,entity_type,entity_id,details) VALUES($1,'joki_service_toggled','joki_service',$2,$3)", [admin.id, id, { active: service.rows[0].active }]);
     await client.query("COMMIT");
   } catch (error) { await client.query("ROLLBACK"); throw error; }
   finally { client.release(); }
-  revalidatePath("/admin/joki"); revalidatePath("/joki");
+  revalidatePath("/admin/joki/services"); revalidatePath("/joki");
 }
 
 export async function updateJokiRequest(form: FormData) {

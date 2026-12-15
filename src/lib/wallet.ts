@@ -6,7 +6,7 @@ export async function walletBalance(client: PoolClient, userId: string) {
   return Number(result.rows[0].balance_rp);
 }
 
-export async function creditWallet(client: PoolClient, userId: string, amount: number, key: string, entryType: "topup" | "refund" | "admin_adjustment", reason?: string, adminId?: string) {
+export async function creditWallet(client: PoolClient, userId: string, amount: number, key: string, entryType: "topup" | "refund" | "admin_adjustment" | "withdrawal_refund", reason?: string, adminId?: string) {
   if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error("Invalid credit amount");
   await walletBalance(client, userId);
   const entry = await client.query(
@@ -19,7 +19,7 @@ export async function creditWallet(client: PoolClient, userId: string, amount: n
   return true;
 }
 
-export async function debitWallet(client: PoolClient, userId: string, amount: number, key: string, entryType: "purchase" | "admin_adjustment", reason?: string, adminId?: string) {
+export async function debitWallet(client: PoolClient, userId: string, amount: number, key: string, entryType: "purchase" | "admin_adjustment" | "withdrawal", reason?: string, adminId?: string) {
   if (!Number.isSafeInteger(amount) || amount <= 0) throw new Error("Invalid debit amount");
   const balance = await walletBalance(client, userId);
   const existing = await client.query("SELECT id FROM wallet_ledger_entries WHERE idempotency_key = $1", [key]);

@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { supportWhatsApp, whatsAppLink } from "@/lib/support";
 
 function NavIcon({ name }: { name: "home" | "game" | "receipt" | "joki" | "user" }) {
   const paths = {
@@ -29,7 +30,6 @@ export default function SiteHeader({ loggedIn = false }: { loggedIn?: boolean })
           <Link className={pathname.startsWith("/topup") ? "active" : undefined} aria-current={pathname.startsWith("/topup") ? "page" : undefined} href="/#produk">Topup Game</Link>
           <Link className={pathname.startsWith("/joki") ? "active" : undefined} aria-current={pathname.startsWith("/joki") ? "page" : undefined} href="/joki">Joki MLBB</Link>
           <Link className={pathname.startsWith("/order") ? "active" : undefined} aria-current={pathname.startsWith("/order") ? "page" : undefined} href="/order">Cek Pesanan</Link>
-          <Link href="/#bantuan">Bantuan</Link>
         </nav>
         {loggedIn ? (
           <Link className="account-icon" href="/account" aria-label="Buka akun saya" title="Akun saya">
@@ -40,11 +40,14 @@ export default function SiteHeader({ loggedIn = false }: { loggedIn?: boolean })
         )}
       </div>
     </header>
+    <a className="floating-whatsapp" href={whatsAppLink(supportWhatsApp, "Halo Mocca Topup, saya ingin bertanya.")} target="_blank" rel="noopener noreferrer" aria-label="Chat CS Mocca Topup di WhatsApp" title="Chat CS di WhatsApp">
+      <Image src="/WA-ChatBadge.png" width={96} height={96} alt="" />
+    </a>
     <nav className="mobile-nav" aria-label="Navigasi bawah">
       <Link aria-current={pathname === "/" ? "page" : undefined} href="/"><NavIcon name="home"/><span>Beranda</span></Link>
       <Link aria-current={pathname.startsWith("/topup") ? "page" : undefined} href="/#produk"><NavIcon name="game"/><span>Topup</span></Link>
-      <Link aria-current={pathname.startsWith("/order") ? "page" : undefined} href="/order"><NavIcon name="receipt"/><span>Cek</span></Link>
       <Link aria-current={pathname.startsWith("/joki") ? "page" : undefined} href="/joki"><NavIcon name="joki"/><span>Joki</span></Link>
+      <Link aria-current={pathname.startsWith("/order") ? "page" : undefined} href="/order"><NavIcon name="receipt"/><span>Cek</span></Link>
       <Link aria-current={pathname.startsWith("/account") ? "page" : undefined} href="/account"><NavIcon name="user"/><span>{loggedIn ? "Akun" : "Masuk"}</span></Link>
     </nav>
   </>;

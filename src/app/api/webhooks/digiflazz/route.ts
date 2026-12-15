@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
+import { creditOrderCommission } from "@/lib/incentives";
 export const runtime="nodejs";
 export async function POST(request:NextRequest){
   const secret=process.env.DIGIFLAZZ_WEBHOOK_SECRET; const header=request.headers.get("x-hub-signature")||"";
@@ -21,7 +22,7 @@ export async function POST(request:NextRequest){
     const order=result.rows[0];
     if(order && order.payment_status==="paid" && typeof data.buyer_sku_code==="string" && data.buyer_sku_code.toUpperCase()===order.provider_sku.toUpperCase() && data.customer_no===`${order.game_user_id}${order.game_zone_id||""}` && !["success","needs_help"].includes(order.fulfillment_status)) {
       await client.query(`UPDATE provider_transactions SET status=$2,response_code=$3,response_message=$4,serial_number=$5,last_checked_at=now(),updated_at=now() WHERE order_id=$1`,[order.id,status,String(data.rc||"").slice(0,20),String(data.message||"").slice(0,300),String(data.sn||"").slice(0,100)]);
-      if(status!=="pending") { await client.query(`UPDATE orders SET fulfillment_status=$2,updated_at=now() WHERE id=$1`,[order.id,status==="success"?"success":"needs_help"]); await client.query(`UPDATE outbox_events SET processed_at=now() WHERE event_type='digiflazz_topup' AND aggregate_id=$1`,[order.id]); }
+      if(status!=="pending") { await client.query(`UPDATE orders SET fulfillment_status=$2,updated_at=now() WHERE id=$1`,[order.id,status==="success"?"success":"needs_help"]); if(status==="success") await creditOrderCommission(client,order.id); await client.query(`UPDATE outbox_events SET processed_at=now() WHERE event_type='digiflazz_topup' AND aggregate_id=$1`,[order.id]); }
       await client.query(`INSERT INTO order_events(order_id,source,event,details) VALUES($1,'digiflazz_webhook',$2,$3)`,[order.id,status,{code:String(data.rc||"").slice(0,20)}]);
     }
     await client.query("COMMIT"); return NextResponse.json({ok:true});

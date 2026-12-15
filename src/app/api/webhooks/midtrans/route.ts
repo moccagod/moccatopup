@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
   const client = await db().connect();
   try {
     await client.query("BEGIN");
-    const result = await client.query<{id:string; total_rp:string; payment_status:string}>(`SELECT id,total_rp,payment_status FROM orders WHERE order_number=$1 FOR UPDATE`,[notice.order_id]);
+    const result = await client.query<{id:string; total_rp:string; payment_status:string}>(`SELECT o.id,o.total_rp,o.payment_status FROM orders o JOIN payments p ON p.order_id=o.id WHERE o.order_number=$1 AND p.idempotency_key=$2 FOR UPDATE OF o`,[notice.order_id, `midtrans:${notice.order_id}`]);
     const order = result.rows[0];
     if (!order) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Unknown order" }, { status: 404 }); }
     if (verified.order_id !== notice.order_id || Number(verified.gross_amount) !== Number(order.total_rp)) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Transaction mismatch" }, { status: 400 }); }

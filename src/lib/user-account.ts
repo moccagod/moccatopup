@@ -8,17 +8,20 @@ const minPasswordLength = 8;
 const digest = (token: string) => createHash("sha256").update(token).digest("hex");
 const validEmail = (email: string) => email.length <= 254 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email);
 
-export async function registerUser(emailInput: string, password: string) {
+export async function registerUser(emailInput: string, password: string, nameInput: string, phoneInput: string) {
   const email = emailInput.trim().toLowerCase();
-  if (!validEmail(email) || password.length < minPasswordLength || password.length > 1024) return { ok: false as const, reason: "invalid" as const };
+  const name = nameInput.trim().replace(/\s+/g, " ");
+  const rawPhone = phoneInput.replace(/[\s()-]/g, "");
+  const phone = rawPhone.startsWith("08") ? `62${rawPhone.slice(1)}` : rawPhone.replace(/^\+/, "");
+  if (!validEmail(email) || name.length < 2 || name.length > 80 || !/^628\d{8,12}$/.test(phone) || password.length < minPasswordLength || password.length > 1024) return { ok: false as const, reason: "invalid" as const };
   const passwordHash = await hashPassword(password);
   const token = randomBytes(32).toString("hex");
   const client = await db().connect();
   try {
     await client.query("BEGIN");
     const user = await client.query<{ id: string }>(
-      "INSERT INTO users(email, password_hash) VALUES($1,$2) ON CONFLICT(email) DO NOTHING RETURNING id",
-      [email, passwordHash],
+      "INSERT INTO users(email, password_hash, display_name, phone) VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING RETURNING id",
+      [email, passwordHash, name, phone],
     );
     if (!user.rows[0]) { await client.query("ROLLBACK"); return { ok: false as const, reason: "exists" as const }; }
     await client.query("INSERT INTO email_verifications(user_id, token_hash, expires_at) VALUES($1,$2,now() + interval '24 hours')", [user.rows[0].id, digest(token)]);
@@ -49,8 +52,11 @@ export async function verifyUserEmail(token: string) {
 }
 
 export async function loginUser(emailInput: string, password: string) {
-  const email = emailInput.trim().toLowerCase();
-  if (!validEmail(email) || password.length > 1024) return false;
+  const input = emailInput.trim().toLowerCase();
+  const rawPhone = input.replace(/[\s()-]/g, "");
+  const phone = rawPhone.startsWith("08") ? `62${rawPhone.slice(1)}` : rawPhone.replace(/^\+/, "");
+  const identifier = validEmail(input) ? input : /^628\d{8,12}$/.test(phone) ? phone : null;
+  if (!identifier || password.length > 1024) return false;
   const gate = await db().query<{ blocked: boolean }>(
     `INSERT INTO user_login_attempts(email, attempts) VALUES($1, 1)
      ON CONFLICT(email) DO UPDATE SET
@@ -58,12 +64,12 @@ export async function loginUser(emailInput: string, password: string) {
        window_start = CASE WHEN user_login_attempts.window_start < now() - interval '15 minutes' THEN now() ELSE user_login_attempts.window_start END,
        blocked_until = CASE WHEN user_login_attempts.window_start < now() - interval '15 minutes' THEN NULL WHEN user_login_attempts.attempts >= 8 THEN now() + interval '15 minutes' ELSE user_login_attempts.blocked_until END,
        updated_at = now()
-     RETURNING blocked_until > now() AS blocked`, [email],
+     RETURNING blocked_until > now() AS blocked`, [identifier],
   );
   if (gate.rows[0]?.blocked) return false;
-  const result = await db().query<{ id: string; password_hash: string }>("SELECT id, password_hash FROM users WHERE email = $1", [email]);
+  const result = await db().query<{ id: string; password_hash: string }>("SELECT id, password_hash FROM users WHERE email = $1 OR phone = $1", [identifier]);
   if (!result.rows[0] || !(await verifyPassword(password, result.rows[0].password_hash))) return false;
-  await db().query("DELETE FROM user_login_attempts WHERE email = $1", [email]);
+  await db().query("DELETE FROM user_login_attempts WHERE email = $1", [identifier]);
   const token = randomBytes(32).toString("hex");
   await db().query("INSERT INTO user_sessions(user_id, token_hash, expires_at) VALUES($1,$2,now() + interval '7 days')", [result.rows[0].id, digest(token)]);
   (await cookies()).set(cookieName, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 604800 });

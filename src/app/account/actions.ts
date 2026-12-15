@@ -7,7 +7,9 @@ import { logEvent } from "@/lib/log";
 export async function register(form: FormData) {
   if (!process.env.RESEND_API_KEY || !process.env.ACCOUNT_EMAIL_FROM) redirect("/account?mode=register&error=unavailable");
   const email = String(form.get("email") ?? "").trim().toLowerCase();
-  const result = await registerUser(email, String(form.get("password") ?? ""));
+  const password = String(form.get("password") ?? "");
+  if (password !== String(form.get("confirm_password") ?? "")) redirect("/account?mode=register&error=match");
+  const result = await registerUser(email, password, String(form.get("name") ?? ""), String(form.get("phone") ?? ""));
   if (!result.ok) redirect(`/account?mode=register&error=${result.reason}`);
   try { await sendAccountEmail(email, "Verifikasi email Mocca Topup", `/account?mode=verify&token=${result.verificationToken}`); }
   catch { logEvent("error", "account_email_failed", { route: "/account" }); redirect("/account?mode=register&error=email"); }

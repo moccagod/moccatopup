@@ -45,8 +45,8 @@ export default async function Admin() {
         <h2>Akses cepat</h2>
         <div className="admin-quick-grid">
           <Link className="admin-quick" href="/admin/catalog">
-            <strong>Katalog MLBB</strong>
-            <span>SKU, harga, margin, dan status nominal.</span>
+            <strong>Game topup</strong>
+            <span>Kelola katalog, harga, dan ketersediaan tiap game.</span>
           </Link>
           <Link className="admin-quick" href="/admin/promotions">
             <strong>Banner &amp; Promo</strong>
@@ -54,13 +54,13 @@ export default async function Admin() {
           </Link>
           <Link className="admin-quick" href="/admin/joki">
             <strong>Pesanan Joki</strong>
-            <span>Harga layanan, permintaan, dan kredensial.</span>
+            <span>Permintaan, pembayaran, dan pengerjaan.</span>
           </Link>
         </div>
       </section>
       <div className="notice">
-        <strong>Topup Mobile Legends</strong>
-        <p>Atur SKU dan harga, lalu aktifkan nominal hanya saat toko siap menerima pesanan.</p>
+        <strong>Kelola topup per game</strong>
+        <p>Pilih game, atur SKU dan harga, lalu aktifkan nominal saat siap menerima pesanan.</p>
         <p>
           <Link href="/admin/catalog">Kelola katalog</Link> · <Link href="/admin/orders">Lihat pesanan</Link>
         </p>

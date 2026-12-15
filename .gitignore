@@ -13,3 +13,6 @@ docs/botakstore/
 *.tsbuildinfo
 icon.png
 favicon.ico
+
+# Local release archives
+/archives/

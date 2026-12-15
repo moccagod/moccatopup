@@ -14,9 +14,10 @@ const productionOrder = productionArgs[0]?.slice("--production-order=".length) |
 const selectedOrder = liveTestOrder || productionOrder;
 if (selectedOrder && !/^MC-[A-F0-9]{16}$/.test(selectedOrder)) throw new Error("Nomor pesanan uji tidak valid");
 if (process.env.DIGIFLAZZ_TESTING !== "false") throw new Error("Worker ini hanya memakai Digiflazz Production");
-if (liveTestOrder && process.env.MIDTRANS_IS_PRODUCTION !== "false") throw new Error("Uji satu pesanan hanya untuk Midtrans Sandbox");
-if (productionOrder && process.env.MIDTRANS_IS_PRODUCTION !== "true") throw new Error("Uji satu pesanan Production membutuhkan Midtrans Production");
-if (!liveTestOrder && process.env.MIDTRANS_IS_PRODUCTION !== "true") throw new Error("Worker umum membutuhkan Midtrans Production; gunakan --live-test-order untuk satu pesanan Sandbox");
+const gatewayProduction = process.env.PAYMENT_GATEWAY === "doku" ? process.env.DOKU_IS_PRODUCTION === "true" : process.env.MIDTRANS_IS_PRODUCTION === "true";
+if (liveTestOrder && (process.env.PAYMENT_GATEWAY === "doku" || process.env.MIDTRANS_IS_PRODUCTION !== "false")) throw new Error("Uji satu pesanan hanya untuk Midtrans Sandbox");
+if (productionOrder && !gatewayProduction) throw new Error("Uji satu pesanan Production membutuhkan gateway Production");
+if (!liveTestOrder && !gatewayProduction) throw new Error("Worker umum membutuhkan gateway Production; gunakan --live-test-order untuk satu pesanan Midtrans Sandbox");
 const key = process.env.DIGIFLAZZ_API_KEY;
 if (!username || !key) throw new Error("DIGIFLAZZ_USERNAME dan DIGIFLAZZ_API_KEY wajib diatur");
 if (liveTestOrder) console.log(JSON.stringify({ event:"digiflazz_live_test_ready", order:liveTestOrder, sku:"MT-MLBB-5", max_price:2500 }));
@@ -96,6 +97,14 @@ async function fulfill(job) {
     await client.query(`UPDATE provider_transactions SET status=$2,response_code=$3,response_message=$4,serial_number=$5,last_checked_at=now(),updated_at=now() WHERE order_id=$1`,[job.aggregate_id,status,String(data.rc || "").slice(0,20),String(data.message || "").slice(0,300),String(data.sn || "").slice(0,100)]);
     if (status !== "pending") {
       await client.query(`UPDATE orders SET fulfillment_status=$2,updated_at=now() WHERE id=$1`,[job.aggregate_id,status === "failed" ? "needs_help" : "success"]);
+      if (status === "success") {
+        const commission = await client.query(`SELECT reseller_id,commission_rp FROM order_incentives WHERE order_id=$1 AND reseller_id IS NOT NULL`,[job.aggregate_id]);
+        const row = commission.rows[0];
+        if (row && Number(row.commission_rp) > 0) {
+          const entry = await client.query(`INSERT INTO wallet_ledger_entries(user_id,amount_rp,entry_type,idempotency_key,reason) VALUES($1,$2,'commission',$3,$4) ON CONFLICT(idempotency_key) DO NOTHING RETURNING id`,[row.reseller_id,row.commission_rp,`commission:${job.aggregate_id}`,`Komisi pesanan ${job.order_number}`]);
+          if (entry.rowCount) await client.query(`UPDATE wallet_accounts SET balance_rp=balance_rp+$2 WHERE user_id=$1`,[row.reseller_id,row.commission_rp]);
+        }
+      }
       await client.query(`UPDATE outbox_events SET processed_at=now() WHERE id=$1`,[job.id]);
     }
     await client.query(`INSERT INTO order_events(order_id,source,event,details) VALUES($1,'digiflazz',$2,$3)`,[job.aggregate_id,status,{ code:String(data.rc || "").slice(0,20) }]);

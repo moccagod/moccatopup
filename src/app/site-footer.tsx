@@ -1,5 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
+import PaymentQrIcon from "./payment-qr-icon";
+import MocCashMark from "./moccash-mark";
+import { supportWhatsApp, whatsAppLink } from "@/lib/support";
 
 export default function SiteFooter() {
   return <footer className="site-footer">
@@ -9,9 +12,9 @@ export default function SiteFooter() {
         <p>Topup & Joki game kesayangan kalian di Mocca Topup!</p>
       </div>
       <nav aria-label="Navigasi footer"><h2>Jelajahi</h2><div className="footer-nav-links"><Link href="/">Beranda</Link><Link href="/#produk">Topup Game</Link><Link href="/joki">Joki MLBB</Link><Link href="/order">Cek Pesanan</Link></div></nav>
-      <div className="footer-info"><h2>Informasi</h2><div className="footer-nav-links"><Link href="/account?mode=login">Masuk akun</Link><Link href="/account?mode=register">Daftar akun</Link><Link href="/#bantuan">Bantuan pesanan</Link></div></div>
-      <div className="footer-payment"><h2>Pembayaran</h2><p>QRIS, E-Wallet, Virtual Account, dan MocCash.</p></div>
+      <div className="footer-info"><h2>Bantuan &amp; Sosial Media</h2><div className="footer-nav-links"><a href={whatsAppLink(supportWhatsApp, "Halo Mocca Topup, saya butuh bantuan.")} target="_blank" rel="noopener noreferrer">WhatsApp CS ↗</a><a href="https://www.instagram.com/moccatopup/" target="_blank" rel="noopener noreferrer">Instagram @moccatopup ↗</a></div></div>
+      <div className="footer-payment"><h2>Pembayaran</h2><div className="footer-payment-methods"><span className="footer-payment-method"><PaymentQrIcon /> QRIS</span><span className="footer-payment-method"><MocCashMark /> MocCash</span></div></div>
     </div>
-    <div className="container footer-bottom"><span>© {new Date().getFullYear()} Mocca Topup</span><span>Topup jelas dari awal.</span></div>
+    <div className="container footer-bottom"><span>© {new Date().getFullYear()} Mocca Topup</span></div>
   </footer>;
 }

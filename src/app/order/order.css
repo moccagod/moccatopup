@@ -1,0 +1,50 @@
+.lookup-page{padding-block:3rem 5rem}
+.lookup-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);align-items:start;gap:1.5rem}
+.lookup-card,.lookup-info{border:3px solid var(--blue-dark);border-radius:22px;background:var(--white);box-shadow:6px 6px 0 var(--ink);overflow:hidden}
+.lookup-banner{padding:2.4rem 2.5rem;background:var(--blue);background-image:radial-gradient(circle,rgba(255,255,255,.13) 1px,transparent 1.5px);background-size:22px 22px;color:var(--white)}
+.lookup-kicker{display:inline-block;padding:.35rem .7rem;border:2px solid var(--ink);border-radius:6px;background:var(--focus);color:var(--ink);font-size:.78rem;font-weight:900;text-transform:uppercase;letter-spacing:.04em}
+.lookup-banner h1{margin:1rem 0 .4rem;font-size:clamp(2.1rem,4vw,3.3rem);line-height:1.05;letter-spacing:-.04em}
+.lookup-banner p{max-width:36rem;margin:0;font-size:1.05rem}
+.lookup-body{padding:2rem 2.5rem 2.5rem}
+.lookup-form{display:grid;gap:.75rem}
+.lookup-form label{font-weight:800}
+.lookup-form input{width:100%;min-height:58px;border:2px solid var(--ink);border-radius:10px;padding:.8rem 1rem;background:var(--white);color:var(--ink);font-size:1.05rem}
+.lookup-form input::placeholder{color:#64718a}
+.lookup-hint{margin:0;color:var(--muted);font-size:.9rem}
+.lookup-form .form-error{margin:0}
+.lookup-form .button{width:100%;margin-top:.5rem;gap:.6rem;font-size:1.04rem}
+.lookup-status{margin-top:2rem;padding-top:1.6rem;border-top:2px dashed var(--line)}
+.lookup-status h2,.lookup-info h2{margin:0 0 1rem;font-size:1.2rem}
+.lookup-status-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.2rem 1.5rem}
+.lookup-status-grid strong{display:inline-block;padding:.2rem .6rem;border:2px solid var(--ink);border-radius:20px;background:#fff3ce;font-size:.82rem}
+.lookup-status-grid div:nth-child(2) strong{background:#dcefff}
+.lookup-status-grid div:nth-child(3) strong{background:#d9f2e4}
+.lookup-status-grid div:nth-child(4) strong{background:#ffe0dc}
+.lookup-status-grid p{margin:.45rem 0 0;color:var(--muted);font-size:.9rem}
+.lookup-aside{display:grid;gap:1.2rem}
+.lookup-info{padding:1.4rem 1.5rem}
+.lookup-info p{margin:.55rem 0;color:var(--muted)}
+.lookup-info a{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:1.2rem;padding:.55rem 1rem;border:2px solid var(--ink);border-radius:8px;background:var(--white);box-shadow:3px 3px 0 var(--ink);color:var(--ink);font-weight:800;text-decoration:none}
+.lookup-info a:hover{background:#edf4ff}
+.lookup-account{background:#dff1fa}
+.lookup-help{background:#ffe5ed}
+.lookup-help a{background:#c5f2df}
+.order-status-heading{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+.order-status-heading>div{display:grid;gap:.15rem;min-width:0}
+.order-status-label{color:var(--muted);font-size:.85rem;font-weight:700}
+.order-status-heading strong{font-size:1.25rem;letter-spacing:.01em;overflow-wrap:anywhere}
+.order-status-badge{display:inline-block;padding:.35rem .7rem;border:2px solid var(--ink);border-radius:20px;background:#fff3ce;font-size:.8rem;font-weight:800}
+.order-status-badge.is-success{background:#d9f2e4}
+.order-status-badge.is-problem{background:#ffe0dc}
+.order-updated{margin:.6rem 0 1.7rem;color:var(--muted);font-size:.88rem}
+.order-summary{padding-top:1.4rem;border-top:2px dashed var(--line)}
+.order-summary h2{margin:0 0 .7rem;font-size:1.2rem}
+.order-summary dl{margin:0}
+.order-summary dl div{display:flex;justify-content:space-between;gap:1rem;padding:.9rem 0;border-bottom:1px solid var(--line)}
+.order-summary dt{color:var(--muted)}
+.order-summary dd{margin:0;font-weight:800;text-align:right;overflow-wrap:anywhere}
+.order-summary .order-total{border-bottom:0;font-size:1.08rem}
+.order-primary-action{display:flex;width:100%;gap:.6rem;margin-top:1.4rem}
+.order-status-page .field-help{margin:1.4rem 0 0}
+@media(max-width:760px){.lookup-grid{grid-template-columns:1fr}.lookup-aside{grid-template-columns:repeat(2,minmax(0,1fr))}.lookup-info:first-child{grid-column:1/-1}}
+@media(max-width:520px){.lookup-page{padding-block:1.5rem 3rem}.lookup-banner,.lookup-body{padding:1.5rem}.lookup-status-grid,.lookup-aside{grid-template-columns:1fr}.lookup-info:first-child{grid-column:auto}.order-summary dl div{display:block}.order-summary dd{text-align:left;margin-top:.25rem}}

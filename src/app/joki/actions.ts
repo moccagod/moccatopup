@@ -4,11 +4,14 @@ import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { createSnap } from "@/lib/midtrans";
+import { createDokuCheckout } from "@/lib/doku";
+import { onlineGateway } from "@/lib/payment-gateway";
 import { currentUser } from "@/lib/user-account";
 import { debitWallet } from "@/lib/wallet";
 import { digest } from "@/lib/topup";
 import { encryptJokiCredentials } from "@/lib/joki-credentials";
 import { logEvent } from "@/lib/log";
+import { notifyAdminNewOrder } from "@/lib/admin-notification";
 
 const roles = ["Semua role", "Jungler", "Gold Lane", "EXP Lane", "Mid Lane", "Roamer"];
 const loginMethods = ["Moonton", "VK", "TikTok", "Facebook"];
@@ -33,8 +36,10 @@ export async function createJokiOrder(form: FormData) {
   const preferredHeroes = String(form.get("preferred_heroes") ?? "").trim();
   const details = String(form.get("details") ?? "").trim();
   const paymentMethod = String(form.get("payment_method") ?? "");
+  const gateway = onlineGateway();
+  if (gateway === "doku" && paymentMethod === "doku" && process.env.DOKU_QRIS_ENABLED !== "true") redirect("/joki?error=closed");
 
-  if (!/^[a-f0-9-]{36}$/i.test(serviceId) || !/^[a-f0-9-]{36}$/i.test(requestKey) || !/^[A-Za-z0-9_-]{32}$/.test(accessKey) || !Number.isSafeInteger(stars) || stars < 1 || stars > 500 || !Number.isSafeInteger(quotedPrice) || quotedPrice < 1 || !/^628\d{8,12}$/.test(phone) || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254 || !loginMethods.includes(loginMethod) || loginIdentifier.length < 3 || loginIdentifier.length > 254 || password.length < 1 || password.length > 256 || nickname.length > 80 || !roles.includes(preferredRole) || preferredHeroes.length > 300 || details.length > 300 || !["midtrans", "moccash"].includes(paymentMethod)) redirect("/joki?error=1");
+  if (!/^[a-f0-9-]{36}$/i.test(serviceId) || !/^[a-f0-9-]{36}$/i.test(requestKey) || !/^[A-Za-z0-9_-]{32}$/.test(accessKey) || !Number.isSafeInteger(stars) || stars < 1 || stars > 500 || !Number.isSafeInteger(quotedPrice) || quotedPrice < 1 || !/^628\d{8,12}$/.test(phone) || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254 || !loginMethods.includes(loginMethod) || loginIdentifier.length < 3 || loginIdentifier.length > 254 || password.length < 1 || password.length > 256 || nickname.length > 80 || !roles.includes(preferredRole) || preferredHeroes.length > 300 || details.length > 300 || ![gateway, "moccash"].includes(paymentMethod)) redirect("/joki?error=1");
   const account = paymentMethod === "moccash" ? await currentUser() : null;
   if (paymentMethod === "moccash" && !account?.email_verified_at) redirect("/account?mode=login");
   const service = (await db().query<{ id: string; name: string; price_per_star_rp: string; minimum_stars: number }>("SELECT id,name,price_per_star_rp,minimum_stars FROM joki_services WHERE id=$1 AND active=true", [serviceId])).rows[0];
@@ -42,6 +47,7 @@ export async function createJokiOrder(form: FormData) {
   const number = `JK-${randomBytes(8).toString("hex").toUpperCase()}`;
   const client = await db().connect();
   let existingNumber: string | null = null;
+  let newRequestId: string | null = null;
   try {
     await client.query("BEGIN");
     const prior = await client.query<{ request_number: string; user_id: string | null; contact_phone: string; access_token_hash: string }>("SELECT request_number,user_id,contact_phone,access_token_hash FROM joki_requests WHERE request_key=$1", [requestKey]);
@@ -64,6 +70,7 @@ export async function createJokiOrder(form: FormData) {
       existingNumber = concurrent.rows[0].request_number;
     } else {
       const id = inserted.rows[0].id;
+      newRequestId = id;
       const encrypted = encryptJokiCredentials(id, { loginIdentifier, password });
       await client.query("INSERT INTO joki_credentials(request_id,nonce,ciphertext,auth_tag) VALUES($1,$2,$3,$4)", [id, encrypted.nonce, encrypted.ciphertext, encrypted.authTag]);
       await client.query("INSERT INTO joki_payments(request_id,idempotency_key,amount_rp,status) VALUES($1,$2,$3,$4)", [id, `${paymentMethod}:${number}`, quotedPrice, paymentMethod === "moccash" ? "paid" : "pending"]);
@@ -84,17 +91,20 @@ export async function createJokiOrder(form: FormData) {
     throw error;
   } finally { client.release(); }
   if (existingNumber) redirect(`/joki/request/${existingNumber}?key=${accessKey}`);
+  await notifyAdminNewOrder({ kind: "Joki", number, adminId: newRequestId ?? undefined, item: `${service.name} (${stars} bintang)`, amount: quotedPrice, paid: paymentMethod === "moccash" });
   if (paymentMethod === "moccash") redirect(`/joki/request/${number}?key=${accessKey}`);
 
   let checkoutUrl: string | null = null;
   try {
     const finishUrl = new URL(`/joki/request/${number}`, process.env.APP_URL || "http://localhost:3000");
     finishUrl.searchParams.set("key", accessKey);
-    checkoutUrl = await createSnap(number, quotedPrice, `Joki ${service.name} ${stars} bintang`, finishUrl.toString(), email, "joki-mlbb", channels, `+${phone}`);
-    await db().query("UPDATE joki_payments SET checkout_url=$2,updated_at=now() WHERE idempotency_key=$1", [`midtrans:${number}`, checkoutUrl]);
+    checkoutUrl = gateway === "doku"
+      ? await createDokuCheckout(number, quotedPrice, finishUrl.toString())
+      : await createSnap(number, quotedPrice, `Joki ${service.name} ${stars} bintang`, finishUrl.toString(), email, "joki-mlbb", channels, `+${phone}`);
+    await db().query("UPDATE joki_payments SET checkout_url=$2,updated_at=now() WHERE idempotency_key=$1", [`${gateway}:${number}`, checkoutUrl]);
   } catch {
-    logEvent("error", "joki_midtrans_create_failed", { route: "/joki" });
-    await db().query("INSERT INTO joki_events(request_id,source,event) SELECT id,'midtrans','checkout_unavailable' FROM joki_requests WHERE request_number=$1", [number]);
+    logEvent("error", `joki_${gateway}_create_failed`, { route: "/joki" });
+    await db().query("INSERT INTO joki_events(request_id,source,event) SELECT id,$2,'checkout_unavailable' FROM joki_requests WHERE request_number=$1", [number,gateway]);
   }
   if (checkoutUrl) redirect(checkoutUrl);
   redirect(`/joki/request/${number}?key=${accessKey}`);

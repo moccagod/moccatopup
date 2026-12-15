@@ -25,12 +25,10 @@ const products = body.data.filter(item => {
   const price = Number(item.price);
   return item.brand === "MOBILE LEGENDS"
     && /^MT-MLBB[-A-Za-z0-9]*$/.test(String(item.buyer_sku_code ?? ""))
-    && item.buyer_product_status === true
-    && item.seller_product_status === true
     && Number.isSafeInteger(price)
     && price > 0;
 });
-if (!products.length) throw new Error("Tidak ada SKU MT-MLBB aktif yang layak diimpor");
+if (!products.length) throw new Error("Tidak ada SKU MT-MLBB yang layak diimpor");
 
 const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, max: 1 });
 const client = await pool.connect();

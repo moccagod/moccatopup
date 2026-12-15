@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { digest, rupiah } from "@/lib/topup";
 import { supportWhatsApp, whatsAppLink } from "@/lib/support";
 import SiteFooter from "@/app/site-footer";
+import { allowedCheckoutUrl } from "@/lib/payment-gateway";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +22,6 @@ export default async function JokiRequestStatus({ params, searchParams }: { para
   );
   const row = result.rows[0];
   if (!row?.access_token_hash || !timingSafeEqual(Buffer.from(digest(key), "hex"), Buffer.from(row.access_token_hash, "hex"))) notFound();
-  const checkout = row.checkout_url && /^https:\/\/app(?:\.sandbox)?\.midtrans\.com\//.test(row.checkout_url) ? row.checkout_url : null;
+  const checkout = allowedCheckoutUrl(row.checkout_url);
   return <><main id="main" className="container joki-status-page"><div className="page-top"><Link href="/joki">Kembali ke joki</Link></div><p className="eyebrow">Status joki</p><h1>{number}</h1><p className="muted">Simpan tautan halaman ini untuk memeriksa status pesanan.</p><section className="order-detail"><dl><div><dt>Layanan</dt><dd>Joki {row.name}, {row.stars} bintang</dd></div><div><dt>Total</dt><dd>{rupiah(Number(row.amount_rp))}</dd></div><div><dt>Pembayaran</dt><dd>{paymentLabels[row.payment_status] ?? row.payment_status}</dd></div><div><dt>Pengerjaan</dt><dd>{workLabels[row.status] ?? row.status}</dd></div><div><dt>Diperbarui</dt><dd>{new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" }).format(row.updated_at)}</dd></div></dl>{row.payment_status === "pending" && checkout && <a className="button" href={checkout}>Buka halaman pembayaran</a>}{row.payment_status === "paid" && <p className="account-message">Pembayaran tercatat. Admin akan menghubungi WhatsApp yang diisi untuk mengatur pengerjaan.</p>}{row.payment_status === "pending" && !checkout && <p className="form-error">Tautan pembayaran belum tersedia. Hubungi admin dan sertakan nomor pesanan.</p>}{["failed", "expired"].includes(row.payment_status) && <p className="form-error">Pembayaran belum berhasil. Hubungi admin sebelum membuat pesanan baru.</p>}<p><a href={whatsAppLink(supportWhatsApp, `Halo Mocca Topup, saya ingin menanyakan pesanan joki ${number}.`)} target="_blank" rel="noopener noreferrer">Hubungi admin melalui WhatsApp</a></p></section></main><SiteFooter /></>;
 }

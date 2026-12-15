@@ -30,34 +30,18 @@ const navSections: NavSection[] = [
     label: "Utama",
     items: [{ href: "/admin", label: "Ringkasan", icon: "dashboard", exact: true }],
   },
-  {
-    label: "Transaksi",
-    items: [
-      { href: "/admin/orders", label: "Pesanan Topup", icon: "receipt" },
-      { href: "/admin/cases", label: "Kasus Topup", icon: "alert", exact: true },
-      { href: "/admin/joki", label: "Pesanan Joki", icon: "gamepad" },
-    ],
-  },
-  {
-    label: "Katalog & Konten",
-    items: [
-      { href: "/admin/catalog", label: "Katalog MLBB", icon: "catalog" },
-      { href: "/admin/promotions", label: "Banner & Promo", icon: "megaphone" },
-    ],
-  },
-  {
-    label: "Keuangan",
-    items: [{ href: "/admin/wallet", label: "MocCash", icon: "wallet", exact: true }],
-  },
 ];
 
 const segmentLabels: Record<string, string> = {
   orders: "Pesanan Topup",
   cases: "Kasus Topup",
-  joki: "Pesanan Joki",
-  catalog: "Katalog MLBB",
+  joki: "Joki",
+  catalog: "Topup",
+  services: "Layanan & harga",
   promotions: "Banner & Promo",
   wallet: "MocCash",
+  codes: "Kode promo",
+  resellers: "Reseller",
 };
 
 function NavIcon({ name }: { name: IconName }) {
@@ -134,16 +118,16 @@ function isActive(pathname: string, item: NavItem) {
   return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }
 
-function breadcrumbs(pathname: string) {
+function breadcrumbs(pathname: string, games: { slug: string; name: string }[]) {
   if (pathname === "/admin") return [];
   const parts = pathname.split("/").filter(Boolean);
   const crumbs = [{ href: "/admin", label: "Panel Admin" }];
   if (parts[1]) crumbs.push({ href: `/admin/${parts[1]}`, label: segmentLabels[parts[1]] ?? parts[1] });
-  if (parts[2]) crumbs.push({ href: pathname, label: "Detail" });
+  if (parts[2]) crumbs.push({ href: pathname, label: games.find(game => game.slug === parts[2])?.name ?? segmentLabels[parts[2]] ?? "Detail" });
   return crumbs;
 }
 
-export default function AdminChrome({ admin, children }: { admin: AdminInfo | null; children: ReactNode }) {
+export default function AdminChrome({ admin, games, children }: { admin: AdminInfo | null; games: { slug: string; name: string }[]; children: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -153,7 +137,7 @@ export default function AdminChrome({ admin, children }: { admin: AdminInfo | nu
 
   if (pathname === "/admin/login") return <>{children}</>;
 
-  const crumbs = breadcrumbs(pathname);
+  const crumbs = breadcrumbs(pathname, games);
   const roleLabel = admin?.role === "owner" ? "Owner" : "Admin";
 
   return (
@@ -182,6 +166,20 @@ export default function AdminChrome({ admin, children }: { admin: AdminInfo | nu
               })}
             </div>
           ))}
+          <div className="admin-nav-section">
+            <p className="admin-nav-label">Topup</p>
+            <Link href="/admin/catalog" aria-current={pathname === "/admin/catalog" ? "page" : undefined} onClick={() => setOpen(false)}><NavIcon name="catalog" /><span>Semua game</span></Link>
+            {games.map(game => <Link className="admin-nav-child" key={game.slug} href={`/admin/catalog/${game.slug}`} aria-current={pathname === `/admin/catalog/${game.slug}` ? "page" : undefined} onClick={() => setOpen(false)}><span>{game.name}</span></Link>)}
+            <Link href="/admin/orders" aria-current={pathname.startsWith("/admin/orders") ? "page" : undefined} onClick={() => setOpen(false)}><NavIcon name="receipt" /><span>Pesanan topup</span></Link>
+            <Link href="/admin/cases" aria-current={pathname === "/admin/cases" ? "page" : undefined} onClick={() => setOpen(false)}><NavIcon name="alert" /><span>Kasus topup</span></Link>
+          </div>
+          <div className="admin-nav-section">
+            <p className="admin-nav-label">Joki</p>
+            <Link href="/admin/joki" aria-current={pathname === "/admin/joki" || /^\/admin\/joki\/(?!services)/.test(pathname) ? "page" : undefined} onClick={() => setOpen(false)}><NavIcon name="gamepad" /><span>Pesanan joki</span></Link>
+            <Link href="/admin/joki/services" aria-current={pathname === "/admin/joki/services" ? "page" : undefined} onClick={() => setOpen(false)}><NavIcon name="catalog" /><span>Layanan &amp; harga</span></Link>
+          </div>
+          <div className="admin-nav-section"><p className="admin-nav-label">Konten</p><Link href="/admin/promotions" aria-current={pathname === "/admin/promotions" ? "page" : undefined} onClick={() => setOpen(false)}><NavIcon name="megaphone" /><span>Banner &amp; Promo</span></Link></div>
+          <div className="admin-nav-section"><p className="admin-nav-label">Keuangan</p><Link href="/admin/wallet" aria-current={pathname === "/admin/wallet" ? "page" : undefined} onClick={() => setOpen(false)}><NavIcon name="wallet" /><span>MocCash</span></Link><Link href="/admin/codes" aria-current={pathname === "/admin/codes" ? "page" : undefined} onClick={() => setOpen(false)}><NavIcon name="megaphone" /><span>Kode promo</span></Link><Link href="/admin/resellers" aria-current={pathname === "/admin/resellers" ? "page" : undefined} onClick={() => setOpen(false)}><NavIcon name="store" /><span>Reseller</span></Link></div>
         </nav>
         <div className="admin-side-footer">
           {admin && (
