@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createOrder } from "@/app/topup/actions";
 import PaymentQrIcon from "@/app/payment-qr-icon";
+import PaymentVaIcon from "@/app/payment-va-icon";
 import MocCashMark from "@/app/moccash-mark";
 import { serviceFee } from "@/lib/service-fee";
 
@@ -134,7 +135,7 @@ export default function CheckoutForm({ variants, error, balanceError, canUseWall
             </label>
             <p className="tp-payment-note">Ketersediaan metode mengikuti kanal pembayaran yang aktif.</p>
           </div>
-          {gateway === "doku" && onlineLabel.includes("Virtual Account") && <div className={`tp-payment-card${payment === "doku_va" ? " is-selected" : ""}`}><label className="tp-payment-option"><span><strong>Virtual Account (Multiple Banks)</strong><small>Biaya tambahan Rp4.500. Pilih bank di halaman DOKU.</small></span><input type="radio" name="payment_method" value="doku_va" checked={payment === "doku_va"} onChange={() => setPayment("doku_va")} /></label></div>}
+          {gateway === "doku" && onlineLabel.includes("Virtual Account") && <div className={`tp-payment-card${payment === "doku_va" ? " is-selected" : ""}`}><label className="tp-payment-option"><span><strong><PaymentVaIcon /> Virtual Account (Multiple Banks)</strong><small>BRI, BNI, Permata. BCA dan Mandiri menunggu aktivasi DOKU. Biaya Rp4.500.</small></span><input type="radio" name="payment_method" value="doku_va" checked={payment === "doku_va"} onChange={() => setPayment("doku_va")} /></label></div>}
         </div>
       </section>
     </div>
@@ -151,7 +152,7 @@ export default function CheckoutForm({ variants, error, balanceError, canUseWall
           <div><dt>Harga produk</dt><dd>{rupiah(current.price)}</dd></div>
           <div><dt>Pembayaran</dt><dd>{payment === "moccash" ? "MocCash" : payment === "doku_va" ? "Virtual Account" : onlineLabel}</dd></div>
           {validQuote && quote.discount > 0 && <div><dt>Potongan</dt><dd>-{rupiah(quote.discount)}</dd></div>}
-          <div><dt>Biaya layanan</dt><dd>{rupiah(fee)}</dd></div>
+          {fee > 0 && <div><dt>Biaya layanan QRIS</dt><dd>{rupiah(fee)}</dd></div>}
           {payment === "doku_va" && <div><dt>Biaya Virtual Account</dt><dd>{rupiah(4500)}</dd></div>}
           <div className="tp-summary-total"><dt>Total bayar</dt><dd aria-live="polite">{rupiah(subtotal + fee + (payment === "doku_va" ? 4500 : 0))}</dd></div>
         </dl>

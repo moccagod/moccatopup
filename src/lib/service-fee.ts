@@ -1,4 +1,5 @@
-export function serviceFee(subtotal: number, method?: string) {
+export function serviceFee(subtotal: number, method = "doku") {
   if (!Number.isSafeInteger(subtotal) || subtotal < 1) throw new Error("Subtotal tidak valid");
-  return subtotal <= 100_000 ? 1_000 : Math.ceil(subtotal * (method === "doku" ? 0.007 : 0.01));
+  if (method !== "doku") return 0;
+  return subtotal <= 100_000 ? 1_000 : Math.ceil(subtotal * 0.007);
 }
