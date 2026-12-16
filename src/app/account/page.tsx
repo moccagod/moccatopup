@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { rupiah } from "@/lib/topup";
 import { currentUser } from "@/lib/user-account";
+import { onlineGateway } from "@/lib/payment-gateway";
 import { changePassword, logout, requestReset, resendVerification, resetPassword, saveProfile, verifyEmail } from "./actions";
 import { createWalletTopup } from "./wallet-actions";
 import AuthPage from "./auth-page";
@@ -56,7 +57,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
     if (!user?.email_verified_at) redirect("/account?mode=login");
     const settings = await db().query<{ min_topup_rp: string; max_topup_rp: string }>("SELECT min_topup_rp,max_topup_rp FROM wallet_settings WHERE id=true");
     const limits = settings.rows[0];
-    return <main id="main" className="auth-shell"><div className="auth-card"><p className="eyebrow">MocCash</p><h1>Isi saldo</h1><p className="muted">Pilih nominal antara {rupiah(Number(limits.min_topup_rp))} dan {rupiah(Number(limits.max_topup_rp))}. Pembayaran dibuka melalui halaman pembayaran.</p>{params.error && <p className="form-error" role="alert">{params.error === "amount" ? "Nominal di luar batas yang berlaku." : "Pembayaran belum dapat dibuka. Coba lagi nanti."}</p>}<form action={createWalletTopup}><input type="hidden" name="request_key" value={randomUUID()}/><label htmlFor="wallet-amount">Nominal (rupiah)</label><input id="wallet-amount" name="amount" type="number" min={limits.min_topup_rp} max={limits.max_topup_rp} step="1" required/><button className="button" type="submit">Lanjut bayar</button></form><div className="page-nav page-nav-after"><PageNavLink href="/account">Kembali ke MocCash</PageNavLink></div></div></main>;
+    return <main id="main" className="auth-shell"><div className="auth-card"><p className="eyebrow">MocCash</p><h1>Isi saldo</h1><p className="muted">Pilih nominal antara {rupiah(Number(limits.min_topup_rp))} dan {rupiah(Number(limits.max_topup_rp))}. {onlineGateway() === "doku" ? "Bayar dengan QRIS DOKU. Nominal yang dibayar sama dengan saldo yang masuk." : "Pembayaran dibuka melalui halaman pembayaran."}</p>{params.error && <p className="form-error" role="alert">{params.error === "amount" ? "Nominal di luar batas yang berlaku." : params.error === "closed" ? "Pembayaran QRIS belum tersedia. Coba lagi nanti." : "Pembayaran belum dapat dibuka. Coba lagi nanti."}</p>}<form action={createWalletTopup}><input type="hidden" name="request_key" value={randomUUID()}/><label htmlFor="wallet-amount">Nominal (rupiah)</label><input id="wallet-amount" name="amount" type="number" min={limits.min_topup_rp} max={limits.max_topup_rp} step="1" required/><button className="button" type="submit">Lanjut bayar</button></form><div className="page-nav page-nav-after"><PageNavLink href="/account">Kembali ke MocCash</PageNavLink></div></div></main>;
   }
 
   if (mode === "verify") return <main id="main" className="auth-shell"><div className="auth-card"><p className="eyebrow">Akun</p><h1>Verifikasi email</h1><p className="muted">Konfirmasi alamat email untuk mengaktifkan MocCash.</p><form action={verify}><input type="hidden" name="token" value={params.token ?? ""}/><button className="button" type="submit">Verifikasi email</button></form></div></main>;

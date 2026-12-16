@@ -2,7 +2,9 @@
 
 Kode mendukung `PAYMENT_GATEWAY=midtrans` atau `PAYMENT_GATEWAY=doku`. Nilai default tetap `midtrans` sampai pengujian DOKU selesai. Pilihan online di checkout topup game, joki, dan isi MocCash mengikuti nilai ini. MocCash sebagai metode bayar dengan saldo tetap terpisah.
 
-Rilis kode dapat menampilkan QRIS DOKU dengan `PAYMENT_GATEWAY=doku` dan `DOKU_QRIS_ENABLED=false` sementara tombol topup dan joki ditutup. Aksi server juga menolak pembayaran DOKU sampai flag itu `true`. Selama masa ini isi saldo MocCash tetap memakai Midtrans. Sebelum membuka checkout, aktifkan kanal QRIS di DOKU, pasang kredensial production, jalankan migrasi `018_doku_joki.sql`, verifikasi webhook, lalu ubah `DOKU_QRIS_ENABLED=true`.
+Rilis kode dapat menampilkan QRIS DOKU dengan `PAYMENT_GATEWAY=doku` dan `DOKU_QRIS_ENABLED=false` sementara checkout ditutup. Aksi server menolak topup game, joki, dan isi saldo MocCash sampai flag itu `true`; isi saldo tidak beralih diam-diam ke Midtrans. Sebelum membuka checkout, aktifkan kanal QRIS di DOKU, pasang kredensial production, jalankan migrasi `018_doku_joki.sql`, verifikasi webhook, lalu ubah `DOKU_QRIS_ENABLED=true`.
+
+Biaya MDR QRIS dan pajak atas biaya layanan DOKU merupakan biaya merchant. Jangan menambahkan biaya tersebut sebagai surcharge saat pelanggan memilih QRIS. [Bank Indonesia](https://www.bi.go.id/id/publikasi/ruang-media/cerita-bi/Pages/mdr-QRIS.aspx) menyatakan MDR tidak boleh dibebankan kepada konsumen. Nominal checkout dan callback tetap sama dengan harga pesanan atau nominal isi saldo; saldo MocCash yang dikreditkan adalah nominal isi saldo penuh.
 
 ## Hasil pemeriksaan production, 13 Desember 2026
 

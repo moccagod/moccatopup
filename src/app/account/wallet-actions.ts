@@ -20,7 +20,8 @@ export async function createWalletTopup(form: FormData) {
   if (!/^[a-f0-9-]{36}$/.test(requestKey)) redirect("/account?mode=topup&error=amount");
   const number = `WT-${randomBytes(8).toString("hex").toUpperCase()}`;
   const configuredGateway = onlineGateway();
-  const gateway = configuredGateway === "doku" && process.env.DOKU_QRIS_ENABLED !== "true" ? "midtrans" : configuredGateway;
+  if (configuredGateway === "doku" && process.env.DOKU_QRIS_ENABLED !== "true") redirect("/account?mode=topup&error=closed");
+  const gateway = configuredGateway;
   const client = await db().connect();
   let duplicateUrl: string | null = null;
   let duplicate = false;
