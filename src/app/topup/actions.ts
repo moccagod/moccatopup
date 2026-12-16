@@ -11,6 +11,7 @@ import { currentUser } from "@/lib/user-account";
 import { debitWallet } from "@/lib/wallet";
 import { notifyAdminNewOrder } from "@/lib/admin-notification";
 import { priceIncentive } from "@/lib/incentives";
+import { serviceFee } from "@/lib/service-fee";
 
 export async function createOrder(form: FormData) {
   const productSlug = String(form.get("product_slug") ?? "");
@@ -43,7 +44,7 @@ export async function createOrder(form: FormData) {
   try {
     await client.query("BEGIN");
     const incentive = await priceIncentive(client, { code: promoCode, variantId: variant.id, productId: variant.product_id, basePrice: Number(variant.base_price_rp), listPrice: price, userId: account?.id ?? null, accountVerified: !!account?.email_verified_at, paymentMethod });
-    chargedPrice = incentive.total;
+    chargedPrice = incentive.total + serviceFee(incentive.total);
     const order = await client.query<{ id:string }>(`INSERT INTO orders(order_number,user_id,contact_email,contact_whatsapp,game_user_id,game_zone_id,total_rp,access_token_hash,request_key) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(request_key) DO NOTHING RETURNING id`, [number,account?.id ?? null,account?.email ?? (email || null),contactWhatsapp,userId,zoneId || null,chargedPrice,digest(accessKey),paymentMethod === "moccash" ? requestKey : null]);
     if (!order.rows[0]) {
       const prior = await client.query<{ order_number: string }>("SELECT order_number FROM orders WHERE request_key=$1 AND user_id=$2", [requestKey, account?.id]);

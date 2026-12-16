@@ -6,6 +6,7 @@ import { useState } from "react";
 import { createJokiOrder } from "./actions";
 import PaymentQrIcon from "@/app/payment-qr-icon";
 import MocCashMark from "@/app/moccash-mark";
+import { serviceFee } from "@/lib/service-fee";
 
 type Service = { id: string; slug: string; name: string; price: number; minimum: number; active: boolean };
 const money = (value: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
@@ -35,6 +36,7 @@ export default function JokiCheckoutForm({ services, bookingOpen, canUseWallet, 
   const [stars, setStars] = useState(selected?.minimum ?? 5);
   const [payment, setPayment] = useState<"midtrans" | "doku" | "moccash">(gateway);
   const total = selected ? selected.price * stars : 0;
+  const fee = total > 0 ? serviceFee(total) : 0;
   const canOrder = bookingOpen && !!selected?.active;
 
   return <form action={createJokiOrder} className="joki-layout">
@@ -83,6 +85,6 @@ export default function JokiCheckoutForm({ services, bookingOpen, canUseWallet, 
       </section>
     </div>
 
-    <aside className="tp-summary" aria-label="Ringkasan joki"><div className="tp-summary-head"><h2>Ringkasan pesanan</h2></div><div className="tp-summary-body"><div className="tp-summary-item"><Image src="/logo-mlbb.png" width={52} height={52} alt="" /><div><strong>Joki Mobile Legends</strong><p>{selected?.name ?? "Belum dipilih"}</p></div></div><dl><div><dt>Harga per bintang</dt><dd>{money(selected?.price ?? 0)}</dd></div><div><dt>Jumlah</dt><dd>{stars} bintang</dd></div><div><dt>Pembayaran</dt><dd>{payment === "moccash" ? "MocCash" : onlineLabel}</dd></div><div className="tp-summary-total"><dt>Total bayar</dt><dd aria-live="polite">{money(total)}</dd></div></dl><button className="tp-buy" type="submit" disabled={!canOrder}>{canOrder ? "Lanjutkan pembayaran" : "Layanan belum dibuka"}</button><p className="tp-summary-note">Admin akan menghubungi kamu untuk mengatur pengerjaan setelah pembayaran terverifikasi.</p></div></aside>
+    <aside className="tp-summary" aria-label="Ringkasan joki"><div className="tp-summary-head"><h2>Ringkasan pesanan</h2></div><div className="tp-summary-body"><div className="tp-summary-item"><Image src="/logo-mlbb.png" width={52} height={52} alt="" /><div><strong>Joki Mobile Legends</strong><p>{selected?.name ?? "Belum dipilih"}</p></div></div><dl><div><dt>Harga per bintang</dt><dd>{money(selected?.price ?? 0)}</dd></div><div><dt>Jumlah</dt><dd>{stars} bintang</dd></div><div><dt>Harga layanan</dt><dd>{money(total)}</dd></div><div><dt>Pembayaran</dt><dd>{payment === "moccash" ? "MocCash" : onlineLabel}</dd></div><div><dt>Biaya layanan</dt><dd>{money(fee)}</dd></div><div className="tp-summary-total"><dt>Total bayar</dt><dd aria-live="polite">{money(total + fee)}</dd></div></dl><button className="tp-buy" type="submit" disabled={!canOrder}>{canOrder ? "Lanjutkan pembayaran" : "Layanan belum dibuka"}</button><p className="tp-summary-note">Admin akan menghubungi kamu untuk mengatur pengerjaan setelah pembayaran terverifikasi.</p></div></aside>
   </form>;
 }

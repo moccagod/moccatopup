@@ -6,6 +6,8 @@ Rilis kode dapat menampilkan QRIS DOKU dengan `PAYMENT_GATEWAY=doku` dan `DOKU_Q
 
 Biaya MDR QRIS dan pajak atas biaya layanan DOKU merupakan biaya merchant. Jangan menambahkan biaya tersebut sebagai surcharge saat pelanggan memilih QRIS. [Bank Indonesia](https://www.bi.go.id/id/publikasi/ruang-media/cerita-bi/Pages/mdr-QRIS.aspx) menyatakan MDR tidak boleh dibebankan kepada konsumen. Nominal checkout dan callback tetap sama dengan harga pesanan atau nominal isi saldo; saldo MocCash yang dikreditkan adalah nominal isi saldo penuh.
 
+Harga pesanan produk memiliki biaya layanan yang sama untuk semua metode bayar, termasuk MocCash: Rp1.000 bila subtotal setelah promo sampai Rp100.000, atau 1% dari subtotal bila lebih tinggi, dibulatkan ke atas ke rupiah penuh. Rincian produk, potongan, biaya layanan, dan total ditampilkan sebelum pelanggan melanjutkan pembayaran. Isi saldo MocCash bukan pembelian produk dan tidak dikenai biaya layanan ini.
+
 ## Hasil pemeriksaan production, 13 Desember 2026
 
 - Client ID production diterima oleh Check Status API: invoice pemeriksaan yang tidak ada menghasilkan HTTP 404 `data_not_found`.

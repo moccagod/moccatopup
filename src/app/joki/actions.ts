@@ -12,6 +12,7 @@ import { digest } from "@/lib/topup";
 import { encryptJokiCredentials } from "@/lib/joki-credentials";
 import { logEvent } from "@/lib/log";
 import { notifyAdminNewOrder } from "@/lib/admin-notification";
+import { serviceFee } from "@/lib/service-fee";
 
 const roles = ["Semua role", "Jungler", "Gold Lane", "EXP Lane", "Mid Lane", "Roamer"];
 const loginMethods = ["Moonton", "VK", "TikTok", "Facebook"];
@@ -44,6 +45,7 @@ export async function createJokiOrder(form: FormData) {
   if (paymentMethod === "moccash" && !account?.email_verified_at) redirect("/account?mode=login");
   const service = (await db().query<{ id: string; name: string; price_per_star_rp: string; minimum_stars: number }>("SELECT id,name,price_per_star_rp,minimum_stars FROM joki_services WHERE id=$1 AND active=true", [serviceId])).rows[0];
   if (!service || stars < service.minimum_stars || Number(service.price_per_star_rp) * stars !== quotedPrice) redirect("/joki?error=1");
+  const totalPrice = quotedPrice + serviceFee(quotedPrice);
   const number = `JK-${randomBytes(8).toString("hex").toUpperCase()}`;
   const client = await db().connect();
   let existingNumber: string | null = null;
@@ -62,7 +64,7 @@ export async function createJokiOrder(form: FormData) {
     const inserted = await client.query<{ id: string }>(
       `INSERT INTO joki_requests(contact_name,contact_phone,contact_email,details,service_id,stars,amount_rp,payment_method,payment_status,request_number,user_id,access_token_hash,request_key,nickname,preferred_role,preferred_heroes,login_method,status)
        VALUES($1,$2,$3,$4,$5,$6,$7,$8,'pending',$9,$10,$11,$12,$13,$14,$15,$16,'new') ON CONFLICT(request_key) DO NOTHING RETURNING id`,
-      [name, phone, email, details, service.id, stars, quotedPrice, paymentMethod, number, account?.id ?? null, digest(accessKey), requestKey, nickname || null, preferredRole, preferredHeroes || null, loginMethod],
+      [name, phone, email, details, service.id, stars, totalPrice, paymentMethod, number, account?.id ?? null, digest(accessKey), requestKey, nickname || null, preferredRole, preferredHeroes || null, loginMethod],
     );
     if (!inserted.rows[0]) {
       const concurrent = await client.query<{ request_number: string; user_id: string | null; contact_phone: string; access_token_hash: string }>("SELECT request_number,user_id,contact_phone,access_token_hash FROM joki_requests WHERE request_key=$1", [requestKey]);
@@ -73,9 +75,9 @@ export async function createJokiOrder(form: FormData) {
       newRequestId = id;
       const encrypted = encryptJokiCredentials(id, { loginIdentifier, password });
       await client.query("INSERT INTO joki_credentials(request_id,nonce,ciphertext,auth_tag) VALUES($1,$2,$3,$4)", [id, encrypted.nonce, encrypted.ciphertext, encrypted.authTag]);
-      await client.query("INSERT INTO joki_payments(request_id,idempotency_key,amount_rp,status) VALUES($1,$2,$3,$4)", [id, `${paymentMethod}:${number}`, quotedPrice, paymentMethod === "moccash" ? "paid" : "pending"]);
+      await client.query("INSERT INTO joki_payments(request_id,idempotency_key,amount_rp,status) VALUES($1,$2,$3,$4)", [id, `${paymentMethod}:${number}`, totalPrice, paymentMethod === "moccash" ? "paid" : "pending"]);
       if (paymentMethod === "moccash" && account) {
-        const debit = await debitWallet(client, account.id, quotedPrice, `joki-purchase:${id}`, "purchase");
+        const debit = await debitWallet(client, account.id, totalPrice, `joki-purchase:${id}`, "purchase");
         if (debit !== "debited") throw new Error("INSUFFICIENT_WALLET_BALANCE");
         await client.query("UPDATE joki_requests SET payment_status='paid' WHERE id=$1", [id]);
         await client.query("INSERT INTO joki_events(request_id,source,event) VALUES($1,'moccash','paid')", [id]);
@@ -91,7 +93,7 @@ export async function createJokiOrder(form: FormData) {
     throw error;
   } finally { client.release(); }
   if (existingNumber) redirect(`/joki/request/${existingNumber}?key=${accessKey}`);
-  await notifyAdminNewOrder({ kind: "Joki", number, adminId: newRequestId ?? undefined, item: `${service.name} (${stars} bintang)`, amount: quotedPrice, paid: paymentMethod === "moccash" });
+  await notifyAdminNewOrder({ kind: "Joki", number, adminId: newRequestId ?? undefined, item: `${service.name} (${stars} bintang)`, amount: totalPrice, paid: paymentMethod === "moccash" });
   if (paymentMethod === "moccash") redirect(`/joki/request/${number}?key=${accessKey}`);
 
   let checkoutUrl: string | null = null;
@@ -99,8 +101,8 @@ export async function createJokiOrder(form: FormData) {
     const finishUrl = new URL(`/joki/request/${number}`, process.env.APP_URL || "http://localhost:3000");
     finishUrl.searchParams.set("key", accessKey);
     checkoutUrl = gateway === "doku"
-      ? await createDokuCheckout(number, quotedPrice, finishUrl.toString())
-      : await createSnap(number, quotedPrice, `Joki ${service.name} ${stars} bintang`, finishUrl.toString(), email, "joki-mlbb", channels, `+${phone}`);
+      ? await createDokuCheckout(number, totalPrice, finishUrl.toString())
+      : await createSnap(number, totalPrice, `Joki ${service.name} ${stars} bintang`, finishUrl.toString(), email, "joki-mlbb", channels, `+${phone}`);
     await db().query("UPDATE joki_payments SET checkout_url=$2,updated_at=now() WHERE idempotency_key=$1", [`${gateway}:${number}`, checkoutUrl]);
   } catch {
     logEvent("error", `joki_${gateway}_create_failed`, { route: "/joki" });

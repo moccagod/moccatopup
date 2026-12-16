@@ -2,10 +2,11 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createOrder } from "@/app/topup/actions";
 import PaymentQrIcon from "@/app/payment-qr-icon";
 import MocCashMark from "@/app/moccash-mark";
+import { serviceFee } from "@/lib/service-fee";
 
 type Choice = { id: string; name: string; price: number; kind: "diamond" | "pass" };
 const rupiah = (value: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
@@ -18,18 +19,24 @@ export default function CheckoutForm({ variants, error, balanceError, canUseWall
   const [payment, setPayment] = useState<"midtrans" | "doku" | "moccash">(gateway);
   const [openGroup, setOpenGroup] = useState<"diamond" | "pass" | null>(null);
   const [promoCode, setPromoCode] = useState("");
-  const [quote, setQuote] = useState<{ total: number; discount: number; error?: string } | null>(null);
+  const [quote, setQuote] = useState<{ subtotal: number; fee: number; total: number; discount: number; code: string; variantId: string; error?: string } | null>(null);
+  const quoteRequest = useRef(0);
   const current = variants.find((variant) => variant.id === selected) ?? variants[0];
+  const validQuote = !!quote && !quote.error && quote.code === promoCode && quote.variantId === selected;
+  const subtotal = validQuote ? quote.subtotal : current.price;
+  const fee = validQuote ? quote.fee : serviceFee(subtotal);
   useEffect(() => {
     const referral = new URLSearchParams(window.location.search).get("ref");
     if (referral && /^[A-Za-z0-9_-]{3,32}$/.test(referral)) setPromoCode(referral.toUpperCase());
   }, []);
   const checkCode = useCallback(async (code: string, variantId: string) => {
+    const request = ++quoteRequest.current;
     try {
       const response = await fetch("/api/promo-quote", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, variantId }) });
       const data = await response.json();
-      setQuote(response.ok ? data : { total: current.price, discount: 0, error: code.trim() ? data.error ?? "Kode tidak berlaku" : undefined });
-    } catch { setQuote({ total: current.price, discount: 0, error: "Kode belum dapat diperiksa" }); }
+      if (request !== quoteRequest.current) return;
+      setQuote(response.ok ? { ...data, code, variantId } : { subtotal: current.price, fee: serviceFee(current.price), total: current.price + serviceFee(current.price), discount: 0, code, variantId, error: code.trim() ? data.error ?? "Kode tidak berlaku" : undefined });
+    } catch { if (request === quoteRequest.current) setQuote({ subtotal: current.price, fee: serviceFee(current.price), total: current.price + serviceFee(current.price), discount: 0, code, variantId, error: "Kode belum dapat diperiksa" }); }
   }, [current.price]);
   useEffect(() => { const timer = setTimeout(() => { void checkCode(promoCode, selected); }, 300); return () => clearTimeout(timer); }, [selected, promoCode, checkCode]);
 
@@ -80,7 +87,7 @@ export default function CheckoutForm({ variants, error, balanceError, canUseWall
               </button>
               <div className="tp-nominals" id={`tp-nominals-${kind}`} hidden={openGroup !== kind}>
               {variants.filter((variant) => variant.kind === kind).map((variant) => <label key={variant.id} className="tp-opt">
-                <input type="radio" name="variant" value={variant.id} checked={selected === variant.id} onChange={() => { setSelected(variant.id); setQuote(null); }} required />
+                <input type="radio" name="variant" value={variant.id} checked={selected === variant.id} onChange={() => { quoteRequest.current++; setSelected(variant.id); setQuote(null); }} required />
                 <span className="tp-opt-card">
                   <Image className="tp-opt-diamond" src={isValorant ? "/Valorant-Point.png" : kind === "pass" ? (isFreeFire ? "/membership-ff.png" : "/pass-diamond-pile.png") : "/diamond-mlbb.png"} width={40} height={40} alt="" />
                   <strong>{variant.name}</strong>
@@ -140,13 +147,15 @@ export default function CheckoutForm({ variants, error, balanceError, canUseWall
         </div>
         <dl>
           <div><dt>Nominal</dt><dd>{current.name}</dd></div>
+          <div><dt>Harga produk</dt><dd>{rupiah(current.price)}</dd></div>
           <div><dt>Pembayaran</dt><dd>{payment === "moccash" ? "MocCash" : onlineLabel}</dd></div>
-          {quote && quote.discount > 0 && <div><dt>Potongan</dt><dd>-{rupiah(quote.discount)}</dd></div>}
-          <div className="tp-summary-total"><dt>Total bayar</dt><dd aria-live="polite">{rupiah(quote?.error ? current.price : quote?.total ?? current.price)}</dd></div>
+          {validQuote && quote.discount > 0 && <div><dt>Potongan</dt><dd>-{rupiah(quote.discount)}</dd></div>}
+          <div><dt>Biaya layanan</dt><dd>{rupiah(fee)}</dd></div>
+          <div className="tp-summary-total"><dt>Total bayar</dt><dd aria-live="polite">{rupiah(subtotal + fee)}</dd></div>
         </dl>
-        <div className="tp-promo"><label htmlFor="promo-code">Kode promo atau referral</label><div className="tp-promo-entry"><input id="promo-code" value={promoCode} maxLength={32} autoComplete="off" onChange={event => { setPromoCode(event.target.value.toUpperCase()); setQuote(null); }} placeholder="Masukkan kode" /><button type="button" onClick={() => checkCode(promoCode, selected)}>Terapkan</button></div>{quote && !quote.error && promoCode && <small role="status">Kode berlaku. Potongan sudah dihitung di atas.</small>}</div>
+        <div className="tp-promo"><label htmlFor="promo-code">Kode promo atau referral</label><div className="tp-promo-entry"><input id="promo-code" value={promoCode} maxLength={32} autoComplete="off" onChange={event => { quoteRequest.current++; setPromoCode(event.target.value.toUpperCase()); setQuote(null); }} placeholder="Masukkan kode" /><button type="button" onClick={() => checkCode(promoCode, selected)}>Terapkan</button></div>{quote && !quote.error && promoCode && <small role="status">Kode berlaku. Potongan sudah dihitung di atas.</small>}</div>
         {quote?.error && <p className="form-error" role="alert">{quote.error}</p>}
-        <button className="tp-buy" type="submit" disabled={!checkoutOpen}>{checkoutOpen ? "Lanjutkan pembayaran" : "Pembayaran belum dibuka"}</button>
+        <button className="tp-buy" type="submit" disabled={!checkoutOpen || (!!promoCode && !validQuote)}>{!checkoutOpen ? "Pembayaran belum dibuka" : promoCode && !validQuote ? "Periksa kode promo" : "Lanjutkan pembayaran"}</button>
         <p className="tp-summary-note">Periksa ID game dan total sebelum melanjutkan ke pembayaran.</p>
       </div>
     </aside>

@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { activeVariants, sellPrice } from "@/lib/topup";
 import { currentUser } from "@/lib/user-account";
 import { priceIncentive } from "@/lib/incentives";
+import { serviceFee } from "@/lib/service-fee";
 
 export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null) as { code?: unknown; variantId?: unknown } | null;
@@ -15,7 +16,8 @@ export async function POST(request: NextRequest) {
     await client.query("BEGIN");
     const result = await priceIncentive(client, { code: body.code, variantId: variant.id, productId: variant.product_id, basePrice: Number(variant.base_price_rp), listPrice: sellPrice(variant), userId: user?.id ?? null, accountVerified: !!user?.email_verified_at, paymentMethod: "quote" });
     await client.query("ROLLBACK");
-    return NextResponse.json({ total: result.total, discount: result.discount });
+    const fee = serviceFee(result.total);
+    return NextResponse.json({ subtotal: result.total, fee, total: result.total + fee, discount: result.discount });
   } catch (error) { await client.query("ROLLBACK"); return NextResponse.json({ error: error instanceof Error && error.message === "SELF_REFERRAL" ? "Kode referral milik akun sendiri tidak dapat digunakan." : error instanceof Error && error.message === "PROMO_QUOTA" ? "Kuota kode promo sudah habis." : "Kode tidak berlaku untuk pilihan ini." }, { status: 400 }); }
   finally { client.release(); }
 }
