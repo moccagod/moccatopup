@@ -4,7 +4,7 @@ import { randomBytes } from "node:crypto";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { createSnap } from "@/lib/midtrans";
-import { createDokuCheckout } from "@/lib/doku";
+import { createDokuCheckout, dokuMethodsFor, DOKU_VA_FEE } from "@/lib/doku";
 import { onlineGateway } from "@/lib/payment-gateway";
 import { currentUser } from "@/lib/user-account";
 import { debitWallet } from "@/lib/wallet";
@@ -40,12 +40,12 @@ export async function createJokiOrder(form: FormData) {
   const gateway = onlineGateway();
   if (gateway === "doku" && paymentMethod === "doku" && process.env.DOKU_QRIS_ENABLED !== "true") redirect("/joki?error=closed");
 
-  if (!/^[a-f0-9-]{36}$/i.test(serviceId) || !/^[a-f0-9-]{36}$/i.test(requestKey) || !/^[A-Za-z0-9_-]{32}$/.test(accessKey) || !Number.isSafeInteger(stars) || stars < 1 || stars > 500 || !Number.isSafeInteger(quotedPrice) || quotedPrice < 1 || !/^628\d{8,12}$/.test(phone) || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254 || !loginMethods.includes(loginMethod) || loginIdentifier.length < 3 || loginIdentifier.length > 254 || password.length < 1 || password.length > 256 || nickname.length > 80 || !roles.includes(preferredRole) || preferredHeroes.length > 300 || details.length > 300 || ![gateway, "moccash"].includes(paymentMethod)) redirect("/joki?error=1");
+  if (!/^[a-f0-9-]{36}$/i.test(serviceId) || !/^[a-f0-9-]{36}$/i.test(requestKey) || !/^[A-Za-z0-9_-]{32}$/.test(accessKey) || !Number.isSafeInteger(stars) || stars < 1 || stars > 500 || !Number.isSafeInteger(quotedPrice) || quotedPrice < 1 || !/^628\d{8,12}$/.test(phone) || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254 || !loginMethods.includes(loginMethod) || loginIdentifier.length < 3 || loginIdentifier.length > 254 || password.length < 1 || password.length > 256 || nickname.length > 80 || !roles.includes(preferredRole) || preferredHeroes.length > 300 || details.length > 300 || ![gateway, "moccash", ...(gateway === "doku" ? ["doku_va"] : [])].includes(paymentMethod)) redirect("/joki?error=1");
   const account = paymentMethod === "moccash" ? await currentUser() : null;
   if (paymentMethod === "moccash" && !account?.email_verified_at) redirect("/account?mode=login");
   const service = (await db().query<{ id: string; name: string; price_per_star_rp: string; minimum_stars: number }>("SELECT id,name,price_per_star_rp,minimum_stars FROM joki_services WHERE id=$1 AND active=true", [serviceId])).rows[0];
   if (!service || stars < service.minimum_stars || Number(service.price_per_star_rp) * stars !== quotedPrice) redirect("/joki?error=1");
-  const totalPrice = quotedPrice + serviceFee(quotedPrice);
+  const totalPrice = quotedPrice + serviceFee(quotedPrice, paymentMethod) + (paymentMethod === "doku_va" ? DOKU_VA_FEE : 0);
   const number = `JK-${randomBytes(8).toString("hex").toUpperCase()}`;
   const client = await db().connect();
   let existingNumber: string | null = null;
@@ -75,7 +75,7 @@ export async function createJokiOrder(form: FormData) {
       newRequestId = id;
       const encrypted = encryptJokiCredentials(id, { loginIdentifier, password });
       await client.query("INSERT INTO joki_credentials(request_id,nonce,ciphertext,auth_tag) VALUES($1,$2,$3,$4)", [id, encrypted.nonce, encrypted.ciphertext, encrypted.authTag]);
-      await client.query("INSERT INTO joki_payments(request_id,idempotency_key,amount_rp,status) VALUES($1,$2,$3,$4)", [id, `${paymentMethod}:${number}`, totalPrice, paymentMethod === "moccash" ? "paid" : "pending"]);
+      await client.query("INSERT INTO joki_payments(request_id,idempotency_key,amount_rp,status) VALUES($1,$2,$3,$4)", [id, `${paymentMethod === "doku_va" ? "doku" : paymentMethod}:${number}`, totalPrice, paymentMethod === "moccash" ? "paid" : "pending"]);
       if (paymentMethod === "moccash" && account) {
         const debit = await debitWallet(client, account.id, totalPrice, `joki-purchase:${id}`, "purchase");
         if (debit !== "debited") throw new Error("INSUFFICIENT_WALLET_BALANCE");
@@ -101,7 +101,7 @@ export async function createJokiOrder(form: FormData) {
     const finishUrl = new URL(`/joki/request/${number}`, process.env.APP_URL || "http://localhost:3000");
     finishUrl.searchParams.set("key", accessKey);
     checkoutUrl = gateway === "doku"
-      ? await createDokuCheckout(number, totalPrice, finishUrl.toString())
+      ? await createDokuCheckout(number, totalPrice, finishUrl.toString(), dokuMethodsFor(paymentMethod as "doku" | "doku_va"))
       : await createSnap(number, totalPrice, `Joki ${service.name} ${stars} bintang`, finishUrl.toString(), email, "joki-mlbb", channels, `+${phone}`);
     await db().query("UPDATE joki_payments SET checkout_url=$2,updated_at=now() WHERE idempotency_key=$1", [`${gateway}:${number}`, checkoutUrl]);
   } catch {

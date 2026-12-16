@@ -34,9 +34,9 @@ export default function JokiCheckoutForm({ services, bookingOpen, canUseWallet, 
   const [selectedId, setSelectedId] = useState(services.find(service => service.active)?.id ?? services[0]?.id ?? "");
   const selected = services.find(service => service.id === selectedId) ?? services[0];
   const [stars, setStars] = useState(selected?.minimum ?? 5);
-  const [payment, setPayment] = useState<"midtrans" | "doku" | "moccash">(gateway);
+  const [payment, setPayment] = useState<"midtrans" | "doku" | "doku_va" | "moccash">(gateway);
   const total = selected ? selected.price * stars : 0;
-  const fee = total > 0 ? serviceFee(total) : 0;
+  const fee = total > 0 ? serviceFee(total, payment) : 0;
   const canOrder = bookingOpen && !!selected?.active;
 
   return <form action={createJokiOrder} className="joki-layout">
@@ -71,7 +71,8 @@ export default function JokiCheckoutForm({ services, bookingOpen, canUseWallet, 
         <div className="joki-step-head"><span>3</span><div><h2 id="joki-payment-title">Pembayaran</h2><p>Pilih cara bayar yang sama seperti topup Mobile Legends.</p></div></div>
         <div className="joki-step-body tp-payment-cards">
           <div className={`tp-payment-card${payment === "moccash" ? " is-selected" : ""}`}><label className="tp-payment-option"><span><strong className="moccash-label"><MocCashMark /> MocCash</strong><small>Bayar dengan saldo akun.</small></span><input type="radio" name="payment_method" value="moccash" checked={payment === "moccash"} onChange={() => setPayment("moccash")} disabled={!canUseWallet} /></label>{!canUseWallet && <p className="tp-payment-login">Perlu akun terverifikasi. <Link href="/account?mode=login">Masuk akun</Link></p>}</div>
-          <div className={`tp-payment-card${payment === gateway ? " is-selected" : ""}`}><label className="tp-payment-option"><span><strong>{gateway === "doku" && <PaymentQrIcon />}{onlineLabel}</strong><small>{gateway === "doku" ? "Bayar melalui halaman DOKU." : "Pilih kanal di halaman pembayaran."}</small></span><input type="radio" name="payment_method" value={gateway} checked={payment === gateway} onChange={() => setPayment(gateway)} required /></label><p className="tp-payment-note">Ketersediaan metode mengikuti kanal pembayaran yang aktif.</p></div>
+          <div className={`tp-payment-card${payment === gateway ? " is-selected" : ""}`}><label className="tp-payment-option"><span><strong>{gateway === "doku" && <PaymentQrIcon />}{gateway === "doku" ? "QRIS" : onlineLabel}</strong><small>{gateway === "doku" ? "Bayar melalui halaman DOKU." : "Pilih kanal di halaman pembayaran."}</small></span><input type="radio" name="payment_method" value={gateway} checked={payment === gateway} onChange={() => setPayment(gateway)} required /></label><p className="tp-payment-note">Ketersediaan metode mengikuti kanal pembayaran yang aktif.</p></div>
+          {gateway === "doku" && onlineLabel.includes("Virtual Account") && <div className={`tp-payment-card${payment === "doku_va" ? " is-selected" : ""}`}><label className="tp-payment-option"><span><strong>Virtual Account (Multiple Banks)</strong><small>Biaya tambahan Rp4.500. Pilih bank di halaman DOKU.</small></span><input type="radio" name="payment_method" value="doku_va" checked={payment === "doku_va"} onChange={() => setPayment("doku_va")} /></label></div>}
         </div>
       </section>
 
@@ -85,6 +86,6 @@ export default function JokiCheckoutForm({ services, bookingOpen, canUseWallet, 
       </section>
     </div>
 
-    <aside className="tp-summary" aria-label="Ringkasan joki"><div className="tp-summary-head"><h2>Ringkasan pesanan</h2></div><div className="tp-summary-body"><div className="tp-summary-item"><Image src="/logo-mlbb.png" width={52} height={52} alt="" /><div><strong>Joki Mobile Legends</strong><p>{selected?.name ?? "Belum dipilih"}</p></div></div><dl><div><dt>Harga per bintang</dt><dd>{money(selected?.price ?? 0)}</dd></div><div><dt>Jumlah</dt><dd>{stars} bintang</dd></div><div><dt>Harga layanan</dt><dd>{money(total)}</dd></div><div><dt>Pembayaran</dt><dd>{payment === "moccash" ? "MocCash" : onlineLabel}</dd></div><div><dt>Biaya layanan</dt><dd>{money(fee)}</dd></div><div className="tp-summary-total"><dt>Total bayar</dt><dd aria-live="polite">{money(total + fee)}</dd></div></dl><button className="tp-buy" type="submit" disabled={!canOrder}>{canOrder ? "Lanjutkan pembayaran" : "Layanan belum dibuka"}</button><p className="tp-summary-note">Admin akan menghubungi kamu untuk mengatur pengerjaan setelah pembayaran terverifikasi.</p></div></aside>
+    <aside className="tp-summary" aria-label="Ringkasan joki"><div className="tp-summary-head"><h2>Ringkasan pesanan</h2></div><div className="tp-summary-body"><div className="tp-summary-item"><Image src="/logo-mlbb.png" width={52} height={52} alt="" /><div><strong>Joki Mobile Legends</strong><p>{selected?.name ?? "Belum dipilih"}</p></div></div><dl><div><dt>Harga per bintang</dt><dd>{money(selected?.price ?? 0)}</dd></div><div><dt>Jumlah</dt><dd>{stars} bintang</dd></div><div><dt>Harga layanan</dt><dd>{money(total)}</dd></div><div><dt>Pembayaran</dt><dd>{payment === "moccash" ? "MocCash" : payment === "doku_va" ? "Virtual Account" : onlineLabel}</dd></div><div><dt>Biaya layanan</dt><dd>{money(fee)}</dd></div>{payment === "doku_va" && <div><dt>Biaya Virtual Account</dt><dd>{money(4500)}</dd></div>}<div className="tp-summary-total"><dt>Total bayar</dt><dd aria-live="polite">{money(total + fee + (payment === "doku_va" ? 4500 : 0))}</dd></div></dl><button className="tp-buy" type="submit" disabled={!canOrder}>{canOrder ? "Lanjutkan pembayaran" : "Layanan belum dibuka"}</button><p className="tp-summary-note">Admin akan menghubungi kamu untuk mengatur pengerjaan setelah pembayaran terverifikasi.</p></div></aside>
   </form>;
 }

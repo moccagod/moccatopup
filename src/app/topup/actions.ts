@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { activeVariants, digest, newAccessKey, sellPrice, validGameId } from "@/lib/topup";
 import { createSnap } from "@/lib/midtrans";
-import { createDokuCheckout } from "@/lib/doku";
+import { createDokuCheckout, dokuMethodsFor, DOKU_VA_FEE } from "@/lib/doku";
 import { onlineGateway } from "@/lib/payment-gateway";
 import { logEvent } from "@/lib/log";
 import { currentUser } from "@/lib/user-account";
@@ -25,7 +25,7 @@ export async function createOrder(form: FormData) {
   const paymentMethod = String(form.get("payment_method") ?? "");
   const gateway = onlineGateway();
   if (gateway === "doku" && paymentMethod === "doku" && process.env.DOKU_QRIS_ENABLED !== "true") redirect(`${returnPath}?error=closed`);
-  if (paymentMethod !== gateway && paymentMethod !== "moccash") redirect(`${returnPath}?error=1`);
+  if (paymentMethod !== gateway && paymentMethod !== "moccash" && !(gateway === "doku" && paymentMethod === "doku_va")) redirect(`${returnPath}?error=1`);
   const account = await currentUser();
   if (paymentMethod === "moccash" && !account?.email_verified_at) redirect("/account?mode=login");
   const requestKey = String(form.get("request_key") ?? "");
@@ -44,7 +44,7 @@ export async function createOrder(form: FormData) {
   try {
     await client.query("BEGIN");
     const incentive = await priceIncentive(client, { code: promoCode, variantId: variant.id, productId: variant.product_id, basePrice: Number(variant.base_price_rp), listPrice: price, userId: account?.id ?? null, accountVerified: !!account?.email_verified_at, paymentMethod });
-    chargedPrice = incentive.total + serviceFee(incentive.total);
+    chargedPrice = incentive.total + serviceFee(incentive.total, paymentMethod) + (paymentMethod === "doku_va" ? DOKU_VA_FEE : 0);
     const order = await client.query<{ id:string }>(`INSERT INTO orders(order_number,user_id,contact_email,contact_whatsapp,game_user_id,game_zone_id,total_rp,access_token_hash,request_key) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) ON CONFLICT(request_key) DO NOTHING RETURNING id`, [number,account?.id ?? null,account?.email ?? (email || null),contactWhatsapp,userId,zoneId || null,chargedPrice,digest(accessKey),paymentMethod === "moccash" ? requestKey : null]);
     if (!order.rows[0]) {
       const prior = await client.query<{ order_number: string }>("SELECT order_number FROM orders WHERE request_key=$1 AND user_id=$2", [requestKey, account?.id]);
@@ -76,7 +76,7 @@ export async function createOrder(form: FormData) {
   try {
     const finishUrl = new URL(`/order/${number}`, process.env.APP_URL || "http://localhost:3000");
     checkoutUrl = gateway === "doku"
-      ? await createDokuCheckout(number, chargedPrice, finishUrl.toString())
+      ? await createDokuCheckout(number, chargedPrice, finishUrl.toString(), dokuMethodsFor(paymentMethod as "doku" | "doku_va"))
       : await createSnap(number, chargedPrice, `${variant.product_name} ${variant.name}`, finishUrl.toString(), email || undefined, `${variant.slug}-topup`, ["other_qris", "gopay", "shopeepay", "ovo", "dana", "bank_transfer", "cimb_va", "danamon_va", "bsi_va"], contactWhatsapp || undefined);
     await db().query(`UPDATE payments SET checkout_url=$2,updated_at=now() WHERE idempotency_key=$1`, [`${gateway}:${number}`,checkoutUrl]);
   } catch {

@@ -16,7 +16,7 @@ export default function CheckoutForm({ variants, error, balanceError, canUseWall
   const isValorant = game === "valorant-point";
   const gameName = isValorant ? "Valorant Point" : isFreeFire ? "Free Fire" : game === "magic-chess-go-go" ? "Magic Chess: Go Go" : "Mobile Legends";
   const [selected, setSelected] = useState(variants[0].id);
-  const [payment, setPayment] = useState<"midtrans" | "doku" | "moccash">(gateway);
+  const [payment, setPayment] = useState<"midtrans" | "doku" | "doku_va" | "moccash">(gateway);
   const [openGroup, setOpenGroup] = useState<"diamond" | "pass" | null>(null);
   const [promoCode, setPromoCode] = useState("");
   const [quote, setQuote] = useState<{ subtotal: number; fee: number; total: number; discount: number; code: string; variantId: string; error?: string } | null>(null);
@@ -24,7 +24,7 @@ export default function CheckoutForm({ variants, error, balanceError, canUseWall
   const current = variants.find((variant) => variant.id === selected) ?? variants[0];
   const validQuote = !!quote && !quote.error && quote.code === promoCode && quote.variantId === selected;
   const subtotal = validQuote ? quote.subtotal : current.price;
-  const fee = validQuote ? quote.fee : serviceFee(subtotal);
+  const fee = serviceFee(subtotal, payment);
   useEffect(() => {
     const referral = new URLSearchParams(window.location.search).get("ref");
     if (referral && /^[A-Za-z0-9_-]{3,32}$/.test(referral)) setPromoCode(referral.toUpperCase());
@@ -129,11 +129,12 @@ export default function CheckoutForm({ variants, error, balanceError, canUseWall
           </div>
           <div className={`tp-payment-card${payment === gateway ? " is-selected" : ""}`}>
             <label className="tp-payment-option">
-              <span><strong>{gateway === "doku" && <PaymentQrIcon />}{onlineLabel}</strong><small>{gateway === "doku" ? "Bayar melalui halaman DOKU." : "Pilih metode dan penyedia di halaman pembayaran."}</small></span>
+              <span><strong>{gateway === "doku" && <PaymentQrIcon />}{gateway === "doku" ? "QRIS" : onlineLabel}</strong><small>{gateway === "doku" ? "Bayar melalui halaman DOKU." : "Pilih metode dan penyedia di halaman pembayaran."}</small></span>
               <input type="radio" name="payment_method" value={gateway} checked={payment === gateway} onChange={() => setPayment(gateway)} required />
             </label>
             <p className="tp-payment-note">Ketersediaan metode mengikuti kanal pembayaran yang aktif.</p>
           </div>
+          {gateway === "doku" && onlineLabel.includes("Virtual Account") && <div className={`tp-payment-card${payment === "doku_va" ? " is-selected" : ""}`}><label className="tp-payment-option"><span><strong>Virtual Account (Multiple Banks)</strong><small>Biaya tambahan Rp4.500. Pilih bank di halaman DOKU.</small></span><input type="radio" name="payment_method" value="doku_va" checked={payment === "doku_va"} onChange={() => setPayment("doku_va")} /></label></div>}
         </div>
       </section>
     </div>
@@ -148,10 +149,11 @@ export default function CheckoutForm({ variants, error, balanceError, canUseWall
         <dl>
           <div><dt>Nominal</dt><dd>{current.name}</dd></div>
           <div><dt>Harga produk</dt><dd>{rupiah(current.price)}</dd></div>
-          <div><dt>Pembayaran</dt><dd>{payment === "moccash" ? "MocCash" : onlineLabel}</dd></div>
+          <div><dt>Pembayaran</dt><dd>{payment === "moccash" ? "MocCash" : payment === "doku_va" ? "Virtual Account" : onlineLabel}</dd></div>
           {validQuote && quote.discount > 0 && <div><dt>Potongan</dt><dd>-{rupiah(quote.discount)}</dd></div>}
           <div><dt>Biaya layanan</dt><dd>{rupiah(fee)}</dd></div>
-          <div className="tp-summary-total"><dt>Total bayar</dt><dd aria-live="polite">{rupiah(subtotal + fee)}</dd></div>
+          {payment === "doku_va" && <div><dt>Biaya Virtual Account</dt><dd>{rupiah(4500)}</dd></div>}
+          <div className="tp-summary-total"><dt>Total bayar</dt><dd aria-live="polite">{rupiah(subtotal + fee + (payment === "doku_va" ? 4500 : 0))}</dd></div>
         </dl>
         <div className="tp-promo"><label htmlFor="promo-code">Kode promo atau referral</label><div className="tp-promo-entry"><input id="promo-code" value={promoCode} maxLength={32} autoComplete="off" onChange={event => { quoteRequest.current++; setPromoCode(event.target.value.toUpperCase()); setQuote(null); }} placeholder="Masukkan kode" /><button type="button" onClick={() => checkCode(promoCode, selected)}>Terapkan</button></div>{quote && !quote.error && promoCode && <small role="status">Kode berlaku. Potongan sudah dihitung di atas.</small>}</div>
         {quote?.error && <p className="form-error" role="alert">{quote.error}</p>}

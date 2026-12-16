@@ -37,20 +37,20 @@ export async function POST(request: NextRequest) {
         await client.query("INSERT INTO order_events(order_id,source,event) VALUES($1,'doku','paid')", [order.id]);
       }
     } else if (number.startsWith("WT-")) {
-      const result = await client.query<{ id: string; user_id: string; amount_rp: string; status: string }>(
-        `SELECT t.id,t.user_id,t.amount_rp,t.status FROM wallet_topups t JOIN payments p ON p.wallet_topup_id=t.id
+      const result = await client.query<{ id: string; user_id: string; amount_rp: string; paid_rp: string; status: string }>(
+        `SELECT t.id,t.user_id,t.amount_rp,p.amount_rp AS paid_rp,t.status FROM wallet_topups t JOIN payments p ON p.wallet_topup_id=t.id
          WHERE p.idempotency_key=$1 FOR UPDATE OF t`, [`doku:${number}`]);
       const topup = result.rows[0];
-      if (!topup || Number(topup.amount_rp) !== amount) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Transaction mismatch" }, { status: 400 }); }
+      if (!topup || Number(topup.paid_rp) !== amount) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Transaction mismatch" }, { status: 400 }); }
       if (topup.status === "pending") {
-        await creditWallet(client, topup.user_id, amount, `wallet-topup:${topup.id}`, "topup");
+        await creditWallet(client, topup.user_id, Number(topup.amount_rp), `wallet-topup:${topup.id}`, "topup");
         await client.query("UPDATE wallet_topups SET status='paid' WHERE id=$1", [topup.id]);
         await client.query("UPDATE payments SET status='paid',provider_reference=$2,updated_at=now() WHERE wallet_topup_id=$1", [topup.id, notice.transaction.original_request_id ?? null]);
       }
     } else {
       const result = await client.query<{ id: string; amount_rp: string; payment_status: string }>(
         `SELECT j.id,j.amount_rp,j.payment_status FROM joki_requests j JOIN joki_payments p ON p.request_id=j.id
-         WHERE j.request_number=$1 AND j.payment_method='doku' AND p.idempotency_key=$2 FOR UPDATE OF j`, [number, `doku:${number}`]);
+         WHERE j.request_number=$1 AND j.payment_method IN ('doku','doku_va') AND p.idempotency_key=$2 FOR UPDATE OF j`, [number, `doku:${number}`]);
       const joki = result.rows[0];
       if (!joki || Number(joki.amount_rp) !== amount) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Transaction mismatch" }, { status: 400 }); }
       if (joki.payment_status !== "paid") {

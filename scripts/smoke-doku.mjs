@@ -17,6 +17,7 @@ globalThis.fetch = async (url, options) => {
   const request = JSON.parse(options.body);
   assert.equal(request.order.invoice_number, invoice);
   assert.equal(request.order.amount, 20000);
+  assert.equal(request.additional_info.override_notification_url, "http://localhost:3000/api/webhooks/doku");
   assert.equal(options.headers.Signature, dokuSignature("TEST-CLIENT", options.headers["Request-Id"], options.headers["Request-Timestamp"], target, options.body, "test-secret"));
   const body = JSON.stringify({ message: ["SUCCESS"], response: { order: { invoice_number: invoice, amount: 20000 }, payment: { url: "https://sandbox.doku.com/checkout-link-v2/example", payment_method_types: ["QRIS"] } } });
   const timestamp = "2026-12-13T00:00:00Z";

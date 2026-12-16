@@ -15,6 +15,13 @@ export function selectedDokuMethods() {
   if (configured.some(value => !paymentMethods.includes(value))) throw new Error("DOKU_PAYMENT_METHODS berisi kanal tidak dikenal");
   return configured;
 }
+export const DOKU_VA_FEE = 4_500;
+export function dokuMethodsFor(method: "doku" | "doku_va") {
+  const methods = selectedDokuMethods();
+  const selected = methods.filter(value => method === "doku_va" ? value.startsWith("VIRTUAL_ACCOUNT_") : value === "QRIS");
+  if (!selected.length) throw new Error("Kanal DOKU belum aktif");
+  return selected;
+}
 const baseUrl = () => process.env.DOKU_IS_PRODUCTION === "true" ? "https://api.doku.com" : "https://api-sandbox.doku.com";
 
 function credentials() {
@@ -43,13 +50,15 @@ export function validDokuNotification(headers: Headers, body: string) {
   return timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
 }
 
-export async function createDokuCheckoutSession(invoice: string, amount: number, finishUrl: string) {
+export async function createDokuCheckoutSession(invoice: string, amount: number, finishUrl: string, methods = selectedDokuMethods()) {
   const { clientId, secret } = credentials();
   if (new URL(finishUrl).hostname === "moccatopup.com" && process.env.DOKU_IS_PRODUCTION !== "true") throw new Error("Checkout produksi tidak boleh memakai DOKU Sandbox");
   if (!/^(MC|WT|JK)-[A-F0-9]{16}$/.test(invoice) || !Number.isSafeInteger(amount) || amount < 1) throw new Error("Permintaan DOKU tidak valid");
   const requestId = randomUUID();
   const timestamp = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
-  const body = JSON.stringify({ order: { invoice_number: invoice, amount, callback_url: finishUrl, callback_url_result: finishUrl, auto_redirect: true }, payment: { payment_due_date: 60, payment_method_types: selectedDokuMethods() } });
+  const notificationUrl = new URL(notificationPath, process.env.APP_URL ?? new URL(finishUrl).origin);
+  if (process.env.DOKU_IS_PRODUCTION === "true" && notificationUrl.protocol !== "https:") throw new Error("URL notifikasi DOKU produksi harus HTTPS");
+  const body = JSON.stringify({ order: { invoice_number: invoice, amount, callback_url: finishUrl, callback_url_result: finishUrl, auto_redirect: true }, payment: { payment_due_date: 60, payment_method_types: methods }, additional_info: { override_notification_url: notificationUrl.toString() } });
   const response = await fetch(`${baseUrl()}${checkoutPath}`, {
     method: "POST", cache: "no-store", signal: AbortSignal.timeout(12000),
     headers: { "Content-Type": "application/json", Accept: "application/json", "Client-Id": clientId, "Request-Id": requestId, "Request-Timestamp": timestamp, Signature: dokuSignature(clientId, requestId, timestamp, checkoutPath, body, secret) },
@@ -71,11 +80,11 @@ export async function createDokuCheckoutSession(invoice: string, amount: number,
   if (!url) throw new Error(`Respons DOKU tidak memuat payment.url (fields: ${Object.keys(data).join(",")}; message: ${String(JSON.stringify((data as { message?: unknown }).message)).slice(0, 200)})`);
   const parsed = new URL(url);
   if (!allowed.includes(parsed.hostname) || parsed.protocol !== "https:") throw new Error(`Host checkout DOKU tidak dikenal: ${parsed.hostname}`);
-  const methods = data.response?.payment?.payment_method_types ?? [];
-  if (selectedDokuMethods().length === 1 && selectedDokuMethods()[0] === "QRIS" && !methods.includes("QRIS")) throw new Error("Kanal QRIS DOKU belum aktif");
-  return { url, methods };
+  const responseMethods = data.response?.payment?.payment_method_types ?? [];
+  if (methods.length === 1 && methods[0] === "QRIS" && !responseMethods.includes("QRIS")) throw new Error("Kanal QRIS DOKU belum aktif");
+  return { url, methods: responseMethods };
 }
 
-export async function createDokuCheckout(invoice: string, amount: number, finishUrl: string) {
-  return (await createDokuCheckoutSession(invoice, amount, finishUrl)).url;
+export async function createDokuCheckout(invoice: string, amount: number, finishUrl: string, methods?: string[]) {
+  return (await createDokuCheckoutSession(invoice, amount, finishUrl, methods)).url;
 }
