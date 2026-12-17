@@ -38,3 +38,17 @@ export function quoteJoki(position: RankPosition, stars: number, rates: JokiRate
   }
   return { lines, total: lines.reduce((sum, line) => sum + line.subtotal, 0) };
 }
+
+export function jokiTarget(position: RankPosition, added: number): RankPosition | null {
+  const start = rankPosition(position);
+  if (start === null || !Number.isSafeInteger(added) || added < 0) return null;
+  const end = start + added;
+  const rank = [...rankOrder].reverse().find(item => end >= starts[item])!;
+  const group = divisions[rank];
+  if (!group) {
+    const floor = rank === "mythic" ? 0 : rank === "mythical-honor" ? 25 : rank === "mythical-glory" ? 50 : 100;
+    return { rank, division: 0, stars: floor + end - starts[rank] };
+  }
+  const offset = end - starts[rank] + (rank !== position.rank ? 1 : 0);
+  return { rank, division: group.count - Math.floor(offset / (group.size + 1)), stars: offset % (group.size + 1) };
+}
