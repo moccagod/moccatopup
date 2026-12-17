@@ -519,6 +519,11 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 .joki-field small{font-weight:400;color:var(--muted)}
 .joki-field input,.joki-field select,.joki-field textarea{width:100%;min-height:48px;padding:.7rem;border:2px solid #7487a5;border-radius:6px;background:var(--white);color:var(--ink);font:inherit}
 .joki-field textarea{resize:vertical}
+.joki-rank-position{display:grid;gap:.75rem;padding:1rem;border:2px solid var(--blue-dark);border-radius:10px;background:var(--cream)}
+.joki-rank-position-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.75rem}
+.joki-quote-lines{display:grid;gap:.4rem;padding:1rem;border:2px solid var(--blue-dark);border-radius:10px;background:#e8f0fc}
+.joki-quote-lines p{display:flex;justify-content:space-between;gap:1rem;margin:0;font-size:.9rem}
+.joki-quote-lines b{white-space:nowrap}
 .joki-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
 .joki-wide,.joki-login-method{grid-column:1/-1}
 .joki-login-method{display:flex;flex-wrap:wrap;gap:.6rem;margin:0;padding:0;border:0}
@@ -631,4 +636,4 @@ body{padding-bottom:calc(86px + env(safe-area-inset-bottom))}
 .joki-credentials{margin-top:1rem;padding:1rem;border:2px solid var(--blue-dark);border-radius:8px;background:var(--cream)}
 .joki-credentials span{overflow-wrap:anywhere}
 @media(max-width:900px){.joki-layout,.admin-detail-grid{grid-template-columns:1fr}.joki-layout .tp-summary{position:static}.joki-admin-services{grid-template-columns:1fr}}
-@media(max-width:620px){.joki-services,.joki-fields{grid-template-columns:1fr}.joki-step-body{padding:1rem}.joki-step-head{padding:.9rem 1rem}.joki-page .page-top{padding-bottom:1.5rem}.admin-detail-list div,.admin-event-list li{display:block}.admin-detail-list dd{text-align:left}.admin-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.joki-admin-service form:first-of-type{grid-template-columns:1fr}}
+@media(max-width:620px){.joki-services,.joki-fields,.joki-rank-position-fields{grid-template-columns:1fr}.joki-step-body{padding:1rem}.joki-step-head{padding:.9rem 1rem}.joki-page .page-top{padding-bottom:1.5rem}.admin-detail-list div,.admin-event-list li{display:block}.admin-detail-list dd{text-align:left}.admin-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.joki-admin-service form:first-of-type{grid-template-columns:1fr}}

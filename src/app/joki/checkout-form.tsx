@@ -8,6 +8,7 @@ import PaymentQrIcon from "@/app/payment-qr-icon";
 import PaymentVaIcon from "@/app/payment-va-icon";
 import MocCashMark from "@/app/moccash-mark";
 import { serviceFee } from "@/lib/service-fee";
+import { quoteJoki, type RankSlug } from "@/lib/joki-rank";
 
 type Service = { id: string; slug: string; name: string; price: number; minimum: number; active: boolean };
 const money = (value: number) => new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(value);
@@ -35,22 +36,32 @@ export default function JokiCheckoutForm({ services, bookingOpen, canUseWallet, 
   const [selectedId, setSelectedId] = useState(services.find(service => service.active)?.id ?? services[0]?.id ?? "");
   const selected = services.find(service => service.id === selectedId) ?? services[0];
   const [stars, setStars] = useState(selected?.minimum ?? 5);
+  const [division, setDivision] = useState(selected?.slug === "master" ? 4 : 5);
+  const [currentStars, setCurrentStars] = useState(selected?.slug === "mythical-honor" ? 25 : selected?.slug === "mythical-glory" ? 50 : selected?.slug === "mythical-immortal" ? 100 : 0);
   const [payment, setPayment] = useState<"midtrans" | "doku" | "doku_va" | "moccash">(gateway);
-  const total = selected ? selected.price * stars : 0;
+  const rank = (selected?.slug ?? "master") as RankSlug;
+  const isDivisionRank = ["master", "grandmaster", "epic", "legend"].includes(rank);
+  const position = { rank, division: isDivisionRank ? division : 0, stars: currentStars };
+  const quote = selected ? quoteJoki(position, stars, services) : null;
+  const total = quote?.total ?? 0;
   const fee = total > 0 ? serviceFee(total, payment) : 0;
-  const canOrder = bookingOpen && !!selected?.active;
+  const canOrder = bookingOpen && !!selected?.active && !!quote && stars >= selected.minimum;
 
   return <form action={createJokiOrder} className="joki-layout">
     <input type="hidden" name="request_key" value={requestKey} />
     <input type="hidden" name="access_key" value={accessKey} />
     <input type="hidden" name="quoted_price" value={total} />
+    <input type="hidden" name="start_division" value={position.division} />
+    <input type="hidden" name="start_stars" value={position.stars} />
     <div className="joki-steps">
       {error && <p className="form-error" role="alert">{error === "balance" ? `Saldo MocCash belum cukup. Isi saldo atau pilih ${onlineLabel}.` : error === "limit" ? "Batas permintaan untuk nomor ini tercapai. Hubungi admin melalui WhatsApp." : error === "closed" ? "Pemesanan joki belum dibuka." : "Data belum valid atau harga berubah. Periksa kembali formulir."}</p>}
       <section className="joki-step" aria-labelledby="joki-service-title">
         <div className="joki-step-head"><span>1</span><div><h2 id="joki-service-title">Joki per bintang</h2><p>Pilih rank dan jumlah bintang. Harga dihitung sebelum pembayaran.</p></div></div>
         <div className="joki-step-body">
-          <fieldset className="joki-services"><legend className="sr-only">Pilihan rank joki</legend>{services.map(service => <label key={service.id} className={`joki-service${selectedId === service.id ? " selected" : ""}`}><input type="radio" name="service" value={service.id} checked={selectedId === service.id} onChange={() => { setSelectedId(service.id); setStars(service.minimum); }} /><Image className="joki-rank-icon" src={rankIcons[service.slug] ?? "/logo-mlbb.png"} width={56} height={56} alt="" aria-hidden="true" /><span><strong>{service.name}</strong><small>{money(service.price)} per bintang · minimal {service.minimum} bintang</small>{!service.active && <small>Belum dibuka</small>}</span></label>)}</fieldset>
-          <label className="joki-field joki-stars">Jumlah bintang<input type="number" name="stars" min={selected?.minimum ?? 1} max={500} value={stars} onChange={event => setStars(Number(event.target.value))} required /><small>Minimal {selected?.minimum ?? 1} bintang untuk {selected?.name ?? "layanan ini"}.</small></label>
+          <fieldset className="joki-services"><legend className="sr-only">Pilihan rank joki</legend>{services.map(service => <label key={service.id} className={`joki-service${selectedId === service.id ? " selected" : ""}`}><input type="radio" name="service" value={service.id} checked={selectedId === service.id} onChange={() => { setSelectedId(service.id); setStars(service.minimum); setDivision(service.slug === "master" ? 4 : 5); setCurrentStars(service.slug === "mythical-honor" ? 25 : service.slug === "mythical-glory" ? 50 : service.slug === "mythical-immortal" ? 100 : 0); }} /><Image className="joki-rank-icon" src={rankIcons[service.slug] ?? "/logo-mlbb.png"} width={56} height={56} alt="" aria-hidden="true" /><span><strong>{service.name}</strong><small>{money(service.price)} per bintang · minimal {service.minimum} bintang</small>{!service.active && <small>Belum dibuka</small>}</span></label>)}</fieldset>
+          <div className="joki-rank-position"><strong>Posisi rank akun saat ini</strong><div className="joki-rank-position-fields">{isDivisionRank && <label className="joki-field">Tingkat<select value={division} onChange={event => setDivision(Number(event.target.value))}>{Array.from({ length: rank === "master" ? 4 : 5 }, (_, i) => (rank === "master" ? 4 : 5) - i).map(level => <option key={level} value={level}>{["", "I", "II", "III", "IV", "V"][level]}</option>)}</select></label>}<label className="joki-field">Bintang saat ini<input type="number" inputMode="numeric" min={rank === "mythical-honor" ? 25 : rank === "mythical-glory" ? 50 : rank === "mythical-immortal" ? 100 : 0} max={isDivisionRank ? rank === "master" ? 4 : 5 : rank === "mythic" ? 24 : rank === "mythical-honor" ? 49 : rank === "mythical-glory" ? 99 : 999999} value={currentStars} onChange={event => setCurrentStars(Number(event.target.value))} required /></label></div></div>
+          <label className="joki-field joki-stars">Mau tambah berapa bintang?<input type="number" name="stars" min={selected?.minimum ?? 1} max={500} value={stars} onChange={event => setStars(Number(event.target.value))} required /><small>Minimal {selected?.minimum ?? 1} bintang untuk {selected?.name ?? "layanan ini"}.</small></label>
+          {quote && <div className="joki-quote-lines" aria-live="polite"><strong>Rincian harga lintas rank</strong>{quote.lines.map(line => <p key={line.slug}><span>{line.count} bintang {line.name} × {money(line.price)}</span><b>{money(line.subtotal)}</b></p>)}</div>}
         </div>
       </section>
 
@@ -87,6 +98,6 @@ export default function JokiCheckoutForm({ services, bookingOpen, canUseWallet, 
       </section>
     </div>
 
-    <aside className="tp-summary" aria-label="Ringkasan joki"><div className="tp-summary-head"><h2>Ringkasan pesanan</h2></div><div className="tp-summary-body"><div className="tp-summary-item"><Image src="/logo-mlbb.png" width={52} height={52} alt="" /><div><strong>Joki Mobile Legends</strong><p>{selected?.name ?? "Belum dipilih"}</p></div></div><dl><div><dt>Harga per bintang</dt><dd>{money(selected?.price ?? 0)}</dd></div><div><dt>Jumlah</dt><dd>{stars} bintang</dd></div><div><dt>Harga layanan</dt><dd>{money(total)}</dd></div><div><dt>Pembayaran</dt><dd>{payment === "moccash" ? "MocCash" : payment === "doku_va" ? "Virtual Account" : onlineLabel}</dd></div>{fee > 0 && <div><dt>Biaya layanan QRIS</dt><dd>{money(fee)}</dd></div>}{payment === "doku_va" && <div><dt>Biaya Virtual Account</dt><dd>{money(4500)}</dd></div>}<div className="tp-summary-total"><dt>Total bayar</dt><dd aria-live="polite">{money(total + fee + (payment === "doku_va" ? 4500 : 0))}</dd></div></dl><button className="tp-buy" type="submit" disabled={!canOrder}>{canOrder ? "Lanjutkan pembayaran" : "Layanan belum dibuka"}</button><p className="tp-summary-note">Admin akan menghubungi kamu untuk mengatur pengerjaan setelah pembayaran terverifikasi.</p></div></aside>
+    <aside className="tp-summary" aria-label="Ringkasan joki"><div className="tp-summary-head"><h2>Ringkasan pesanan</h2></div><div className="tp-summary-body"><div className="tp-summary-item"><Image src="/logo-mlbb.png" width={52} height={52} alt="" /><div><strong>Joki Mobile Legends</strong><p>{selected?.name ?? "Belum dipilih"}</p></div></div><dl><div><dt>Tarif rank awal</dt><dd>{money(selected?.price ?? 0)}</dd></div><div><dt>Jumlah</dt><dd>{stars} bintang</dd></div><div><dt>Harga layanan</dt><dd>{money(total)}</dd></div><div><dt>Pembayaran</dt><dd>{payment === "moccash" ? "MocCash" : payment === "doku_va" ? "Virtual Account" : onlineLabel}</dd></div>{fee > 0 && <div><dt>Biaya layanan QRIS</dt><dd>{money(fee)}</dd></div>}{payment === "doku_va" && <div><dt>Biaya Virtual Account</dt><dd>{money(4500)}</dd></div>}<div className="tp-summary-total"><dt>Total bayar</dt><dd aria-live="polite">{money(total + fee + (payment === "doku_va" ? 4500 : 0))}</dd></div></dl><button className="tp-buy" type="submit" disabled={!canOrder}>{canOrder ? "Lanjutkan pembayaran" : "Layanan belum dibuka"}</button><p className="tp-summary-note">Admin akan menghubungi kamu untuk mengatur pengerjaan setelah pembayaran terverifikasi.</p></div></aside>
   </form>;
 }
