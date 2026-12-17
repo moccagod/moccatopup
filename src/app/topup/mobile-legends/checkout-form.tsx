@@ -86,7 +86,7 @@ export default function CheckoutForm({ variants, error, balanceError, canUseWall
                 <span><strong>{isValorant ? "Valorant Point" : kind === "pass" ? (isFreeFire ? "Membership" : game === "magic-chess-go-go" ? "Pass & Membership" : "Weekly Diamond Pass") : "Top Up Diamond"}</strong><small>{variants.filter((variant) => variant.kind === kind).length} produk</small></span>
                 <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
               </button>
-              <div className="tp-nominals" id={`tp-nominals-${kind}`} hidden={openGroup !== kind}>
+              <div className={`tp-nominals tp-nominals-${kind}`} id={`tp-nominals-${kind}`} hidden={openGroup !== kind}>
               {variants.filter((variant) => variant.kind === kind).map((variant) => <label key={variant.id} className="tp-opt">
                 <input type="radio" name="variant" value={variant.id} checked={selected === variant.id} onChange={() => { quoteRequest.current++; setSelected(variant.id); setQuote(null); }} required />
                 <span className="tp-opt-card">
